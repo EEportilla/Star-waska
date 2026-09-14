@@ -1,0 +1,134 @@
+export type UserRole = 'admin' | 'cashier' | 'driver' | 'customer';
+
+export type OrderType = 'pos' | 'delivery';
+
+export type OrderStatus = 'pending' | 'preparing' | 'in_transit' | 'delivered' | 'cancelled';
+
+export type PaymentMethod = 'cash' | 'yape' | 'plin' | 'card' | 'bank_transfer' | 'credit_30_days';
+
+export type ReceiptType = 'ticket' | 'boleta' | 'factura';
+
+export interface Profile {
+  id: string;
+  full_name: string;
+  phone?: string | null;
+  role: UserRole;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  icon?: string | null;
+  display_order: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Product {
+  id: string;
+  category_id?: string | null;
+  name: string;
+  barcode?: string | null;
+  description?: string | null;
+  price: number; // Precio minorista unitario
+  case_price?: number; // Precio mayorista por caja/fardo
+  units_per_case?: number; // Unidades por caja (ej: 12 o 24)
+  wholesale_min_qty?: number; // Mínimo para precio mayorista
+  tier_price_3_plus?: number; // Precio mayorista volumen 3+ cajas
+  cost_price?: number;
+  current_stock: number;
+  min_stock_alert: number;
+  image_url?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  category?: Category;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string;
+  quantity: number;
+  unit_type?: 'unit' | 'case';
+  unit_price: number;
+  subtotal: number;
+  product?: Product;
+}
+
+export interface Order {
+  id: string;
+  order_number: string;
+  customer_id?: string | null;
+  cashier_id?: string | null;
+  order_type: OrderType;
+  status: OrderStatus;
+  subtotal: number;
+  tax: number;
+  discount: number;
+  delivery_fee: number;
+  total: number;
+  notes?: string | null;
+  company_name?: string | null;
+  company_ruc?: string | null;
+  created_at: string;
+  updated_at: string;
+  items?: OrderItem[];
+  payment?: Payment;
+  delivery?: Delivery;
+  customer?: Profile;
+  cashier?: Profile;
+}
+
+export interface Payment {
+  id: string;
+  order_id: string;
+  payment_method: PaymentMethod;
+  amount_paid: number;
+  change_given: number;
+  transaction_reference?: string | null;
+  status: 'completed' | 'pending' | 'failed';
+  paid_at: string;
+}
+
+export interface Delivery {
+  id: string;
+  order_id: string;
+  driver_id?: string | null;
+  recipient_name: string;
+  recipient_phone: string;
+  delivery_address: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  delivery_notes?: string | null;
+  status: OrderStatus;
+  assigned_at?: string | null;
+  picked_up_at?: string | null;
+  delivered_at?: string | null;
+  created_at: string;
+  driver?: Profile;
+}
+
+export interface InventoryKardex {
+  id: string;
+  product_id: string;
+  order_id?: string | null;
+  movement_type: 'sale_pos' | 'sale_delivery' | 'restock' | 'adjustment' | 'cancellation';
+  quantity: number;
+  previous_stock: number;
+  final_stock: number;
+  notes?: string | null;
+  created_by?: string | null;
+  created_at: string;
+  product?: Product;
+}
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+  unit_type?: 'unit' | 'case';
+}
