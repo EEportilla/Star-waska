@@ -12,11 +12,11 @@ import { KardexModal } from "@/components/inventory/KardexModal";
 import { ProductFormModal } from "@/components/inventory/ProductFormModal";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 
-import { AdminNavbar } from "@/components/navigation/AdminNavbar";
+import { AdminLayoutShell } from "@/components/navigation/AdminLayoutShell";
 
 export default function InventoryPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [kardexEntries, setKardexEntries] = useState<InventoryKardex[]>(INITIAL_KARDEX);
 
   useEffect(() => {
@@ -180,9 +180,7 @@ export default function InventoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
-      <AdminNavbar />
-
+    <AdminLayoutShell criticalStockCount={lowStockCount + outOfStockCount}>
       {/* Toast notification */}
       {notification && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
@@ -192,7 +190,7 @@ export default function InventoryPage() {
       )}
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-5">
+      <div className="w-full space-y-5">
         {/* Header & KPI Summary */}
         <InventoryHeader
           totalProductsCount={totalProductsCount}
@@ -241,14 +239,6 @@ export default function InventoryPage() {
         onClose={() => setIsProductFormOpen(false)}
         onSave={handleSaveProduct}
       />
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500 mt-8">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>StarWaska • Módulo 3: Catálogo & Inventario Centralizado</span>
-          <span>Desarrollado por: <strong>Efraín Emiliano Portilla Alanoca</strong></span>
-        </div>
-      </footer>
-    </div>
+    </AdminLayoutShell>
   );
 }

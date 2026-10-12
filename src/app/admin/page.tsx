@@ -1,212 +1,354 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { 
   Store, 
   Boxes, 
-  ShoppingBag, 
   Truck, 
   BarChart3, 
+  ShoppingBag, 
   ShieldCheck, 
-  Flame, 
-  ArrowRight,
-  LogOut,
-  UserCheck,
+  ArrowUpRight,
+  TrendingUp,
+  AlertTriangle,
+  Receipt,
+  CreditCard,
+  Banknote,
+  Smartphone,
   CheckCircle2,
-  Building2,
+  PackageOpen,
+  ArrowRight,
+  ExternalLink,
+  RefreshCw,
   Clock,
   Sparkles
 } from "lucide-react";
+import { AdminLayoutShell } from "@/components/navigation/AdminLayoutShell";
+import { formatCurrency } from "@/lib/utils";
+import { getProducts } from "@/lib/services/catalog-service";
+import { Product } from "@/types";
+import { INITIAL_PRODUCTS } from "@/lib/data/mock-data";
+import { 
+  INITIAL_HISTORICAL_RECEIPTS, 
+  INITIAL_RESTOCK_SUGGESTIONS, 
+  getCalculatedShiftReport 
+} from "@/lib/services/reporting-service";
+import { INITIAL_ACTIVE_ORDERS } from "@/lib/services/delivery-service";
 
 export default function AdminDashboardPage() {
-  const [adminUser] = useState({
-    name: "Efraín Emiliano Portilla Alanoca",
-    role: "Administrador Gerencial",
-    email: "admin@starwaska.pe",
-  });
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const modules = [
-    {
-      id: "pos",
-      title: "Punto de Venta (POS Mostrador)",
-      moduleCode: "Módulo 2",
-      desc: "Gestión de ventas en caja física, lectura de barras, cobros en efectivo/Yape/tarjeta y comprobantes.",
-      icon: Store,
-      href: "/pos",
-      color: "bg-amber-500 text-white",
-      badgeBg: "bg-amber-50 text-amber-900 border-amber-200",
-      cta: "Abrir POS Mostrador",
-    },
-    {
-      id: "inventario",
-      title: "Inventario & Kardex Valorizado",
-      moduleCode: "Módulo 3",
-      desc: "Control atómico de existencias, Kardex en tiempo real, alertas de stock mínimo y reposición.",
-      icon: Boxes,
-      href: "/inventario",
-      color: "bg-blue-600 text-white",
-      badgeBg: "bg-blue-50 text-blue-900 border-blue-200",
-      cta: "Gestionar Stock & Kardex",
-    },
-    {
-      id: "delivery",
-      title: "Logística & Despachos en Vivo",
-      moduleCode: "Módulo 5",
-      desc: "Monitoreo de pedidos en 4 estados, asignación de motorizados y mapa de seguimiento GPS.",
-      icon: Truck,
-      href: "/delivery",
-      color: "bg-purple-600 text-white",
-      badgeBg: "bg-purple-50 text-purple-900 border-purple-200",
-      cta: "Ver Panel de Despachos",
-    },
-    {
-      id: "reportes",
-      title: "Facturación & Reportes Gerenciales",
-      moduleCode: "Módulo 6",
-      desc: "Cierres de caja por turno, ranking de rotación de marcas y planificación de compras a proveedores.",
-      icon: BarChart3,
-      href: "/reportes",
-      color: "bg-rose-600 text-white",
-      badgeBg: "bg-rose-50 text-rose-900 border-rose-200",
-      cta: "Ver Métricas & Cierres",
-    },
-    {
-      id: "tienda",
-      title: "Portal Mayorista B2B (E-Commerce)",
-      moduleCode: "Módulo 4",
-      desc: "Catálogo público para clientes, matriz de compra por cajas cerradas y checkout corporativo con RUC.",
-      icon: ShoppingBag,
-      href: "/tienda",
-      color: "bg-emerald-600 text-white",
-      badgeBg: "bg-emerald-50 text-emerald-900 border-emerald-200",
-      cta: "Ver Portal de Clientes",
-    },
-    {
-      id: "seguridad",
-      title: "Seguridad & Control de Roles (RBAC)",
-      moduleCode: "Módulo 1",
-      desc: "Autenticación JWT, políticas RLS en Supabase y switch de perfiles para demostración.",
-      icon: ShieldCheck,
-      href: "/login",
-      color: "bg-slate-700 text-white",
-      badgeBg: "bg-slate-100 text-slate-900 border-slate-200",
-      cta: "Configuración RBAC",
-    },
-  ];
+  // Datos en vivo / consolidados
+  const shiftReport = getCalculatedShiftReport(INITIAL_HISTORICAL_RECEIPTS);
+  const activeDeliveries = INITIAL_ACTIVE_ORDERS.filter(
+    (o) => o.status === "pending" || o.status === "preparing" || o.status === "in_transit"
+  );
+  const criticalStockItems = INITIAL_RESTOCK_SUGGESTIONS.filter(
+    (item) => item.urgency === "critical" || item.urgency === "warning"
+  );
+
+  useEffect(() => {
+    async function loadStats() {
+      setIsLoading(true);
+      const data = await getProducts();
+      setProducts(data);
+      setIsLoading(false);
+    }
+    loadStats();
+  }, []);
+
+  // Total valorizado aproximado de inventario
+  const totalStockValue = products.reduce((acc, p) => {
+    const cost = p.cost_price || p.price * 0.75;
+    return acc + p.current_stock * cost;
+  }, 0);
+
+  const totalUnitsInWarehouse = products.reduce((acc, p) => acc + p.current_stock, 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between select-none">
-      {/* Header Unificado Admin */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-xs">
-              <Flame className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-black text-slate-900 text-base tracking-tight">StarWaska</span>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900 text-white">
-                  Panel de Administración B2B
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-500 block -mt-0.5 font-medium">
-                Suite Integrada de Gestión Comercial
+    <AdminLayoutShell
+      criticalStockCount={criticalStockItems.length}
+      activeDeliveriesCount={activeDeliveries.length}
+    >
+      <div className="space-y-6">
+        
+
+        {/* 4 KPIs Estratégicos */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* KPI 1: Ventas del Turno */}
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-amber-400/60 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Ventas del Turno
               </span>
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                <Banknote className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <h3 className="text-2xl font-black text-slate-900 tracking-tight">
+                {formatCurrency(shiftReport.totalSales)}
+              </h3>
+              <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
+                <span className="text-emerald-700 font-black flex items-center">
+                  <TrendingUp className="w-3.5 h-3.5 mr-0.5" />
+                  {shiftReport.totalOrdersCount} órdenes
+                </span>
+                <span>(POS + Delivery)</span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs">
-              <UserCheck className="w-4 h-4 text-emerald-600" />
-              <div>
-                <span className="font-bold text-slate-900 block leading-none">{adminUser.name}</span>
-                <span className="text-[10px] text-slate-500 font-medium">{adminUser.role}</span>
+          {/* KPI 2: Stock Crítico / Alertas */}
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-rose-400/60 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Alertas de Stock
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <h3 className="text-2xl font-black text-slate-900 tracking-tight">
+                {criticalStockItems.length}{" "}
+                <span className="text-sm font-semibold text-slate-600">ítems</span>
+              </h3>
+              <p className="mt-1 text-xs text-rose-800 font-bold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                Bajo stock mínimo requerido
+              </p>
+            </div>
+          </div>
+
+          {/* KPI 3: Despachos Activos */}
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-purple-400/60 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Despachos en Curso
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
+                <Truck className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <h3 className="text-2xl font-black text-slate-900 tracking-tight">
+                {activeDeliveries.length}{" "}
+                <span className="text-sm font-semibold text-slate-600">pedidos</span>
+              </h3>
+              <p className="mt-1 text-xs text-purple-800 font-bold flex items-center gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-ping"></span>
+                Monitoreo GPS en tiempo real
+              </p>
+            </div>
+          </div>
+
+          {/* KPI 4: Valorización de Inventario */}
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-blue-400/60 transition-colors">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Valor en Almacén
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                <PackageOpen className="w-5 h-5" />
+              </div>
+            </div>
+            <div className="mt-3">
+              <h3 className="text-2xl font-black text-slate-900 tracking-tight">
+                {isLoading ? "Cargando..." : formatCurrency(totalStockValue)}
+              </h3>
+              <p className="mt-1 text-xs text-slate-600 font-semibold">
+                {products.length} productos ({totalUnitsInWarehouse} unidades)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Sección de 2 Columnas: Desglose de Ventas vs Actividad Reciente */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Columna Izquierda: Desglose por Método de Pago & Canales (1 columna) */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-6">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-amber-600" />
+                <span>Cobros por Canal & Método</span>
+              </h2>
+              <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
+                Turno Actual
+              </span>
+            </div>
+
+            {/* Canales */}
+            <div className="space-y-3">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+                    <Store className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">POS Mostrador</p>
+                    <p className="text-[10px] text-slate-600">Venta presencial en tienda</p>
+                  </div>
+                </div>
+                <span className="text-sm font-black text-slate-900">
+                  {formatCurrency(shiftReport.totalPosSales)}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center font-bold">
+                    <Truck className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-800">Delivery Web B2B</p>
+                    <p className="text-[10px] text-slate-600">Pedidos vía web / furgón</p>
+                  </div>
+                </div>
+                <span className="text-sm font-black text-slate-900">
+                  {formatCurrency(shiftReport.totalDeliverySales)}
+                </span>
+              </div>
+            </div>
+
+            {/* Desglose de Métodos */}
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <h3 className="text-xs font-extrabold text-slate-600 uppercase tracking-wider">
+                Distribución en Gaveta / Cuentas
+              </h3>
+
+              <div className="flex items-center justify-between text-xs py-1">
+                <span className="flex items-center gap-2 text-slate-700 font-semibold">
+                  <Banknote className="w-4 h-4 text-emerald-600" /> Efectivo Neto en Caja
+                </span>
+                <span className="font-mono font-bold text-slate-900">
+                  {formatCurrency(shiftReport.cashNetInDrawer)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs py-1">
+                <span className="flex items-center gap-2 text-slate-700 font-semibold">
+                  <Smartphone className="w-4 h-4 text-purple-600" /> Billeteras (Yape / Plin)
+                </span>
+                <span className="font-mono font-bold text-slate-900">
+                  {formatCurrency(shiftReport.yapePlinTotal)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-xs py-1">
+                <span className="flex items-center gap-2 text-slate-700 font-semibold">
+                  <CreditCard className="w-4 h-4 text-blue-600" /> Tarjetas Débito / Crédito
+                </span>
+                <span className="font-mono font-bold text-slate-900">
+                  {formatCurrency(shiftReport.cardTotal)}
+                </span>
               </div>
             </div>
 
             <Link
-              href="/"
-              className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-200 transition-colors flex items-center gap-1.5"
+              href="/reportes"
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Cerrar Sesión</span>
+              <span>Ver Auditoría Completa de Turno</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-        </div>
-      </header>
 
-      {/* Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-8">
-        {/* Banner Gerencial */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 text-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-700 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl text-center md:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 backdrop-blur-xs">
-              <Building2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>Sesión Autenticada de Administrador</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-              Bienvenido al Panel de Control Central
-            </h1>
-            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Selecciona el módulo de trabajo operativo que deseas gestionar. Todos los cambios se sincronizan en tiempo real con Supabase y el Kardex valorizado.
-            </p>
-          </div>
+          {/* Columna Derecha: Feed Transaccional Reciente (2 columnas) */}
+          <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h2 className="text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <Receipt className="w-4 h-4 text-amber-600" />
+                  <span>Últimas Transacciones Registradas</span>
+                </h2>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Auditoría de tickets, boletas y facturas emitidas recientemente
+                </p>
+              </div>
 
-          <div className="flex items-center gap-2 bg-white/10 p-3 rounded-xl backdrop-blur-xs border border-white/10 text-xs text-amber-200 font-medium">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>Base de Datos PostgreSQL (Supabase): <strong>Conectado & Sincronizado</strong></span>
-          </div>
-        </div>
-
-        {/* Modules Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {modules.map((m) => {
-            const Icon = m.icon;
-            return (
-              <div
-                key={m.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-all duration-200 p-6 flex flex-col justify-between group"
+              <Link
+                href="/reportes"
+                className="text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1"
               >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-xs ${m.color}`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <span className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-md border ${m.badgeBg}`}>
-                      {m.moduleCode}
-                    </span>
-                  </div>
+                <span>Ver historial</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
 
-                  <h2 className="text-base font-black text-slate-900 mb-1.5 group-hover:text-amber-600 transition-colors">
-                    {m.title}
-                  </h2>
-                  <p className="text-xs text-slate-500 leading-relaxed mb-6">
-                    {m.desc}
+            {/* Tabla de Comprobantes Recientes */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-600 font-extrabold uppercase tracking-wider text-[10px]">
+                    <th className="py-2.5 px-3">Comprobante</th>
+                    <th className="py-2.5 px-3">Canal</th>
+                    <th className="py-2.5 px-3">Cliente</th>
+                    <th className="py-2.5 px-3">Pago</th>
+                    <th className="py-2.5 px-3 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {INITIAL_HISTORICAL_RECEIPTS.slice(0, 5).map((rec) => (
+                    <tr key={rec.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-3 px-3">
+                        <span className="font-mono font-bold text-slate-900 block">
+                          {rec.receiptNumber}
+                        </span>
+                        <span className="text-[10px] uppercase font-bold text-slate-600">
+                          {rec.receiptType}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            rec.orderType === "pos"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : "bg-purple-50 text-purple-700 border border-purple-200"
+                          }`}
+                        >
+                          {rec.orderType === "pos" ? "Mostrador" : "Delivery"}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-slate-800">
+                        {rec.customerName}
+                      </td>
+                      <td className="py-3 px-3">
+                        <span className="uppercase text-[10px] font-bold text-slate-600">
+                          {rec.paymentMethod}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono font-black text-slate-900">
+                        {formatCurrency(rec.total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Alertas Rápidas de Reposición en el Footer del Card */}
+            {criticalStockItems.length > 0 && (
+              <div className="mt-4 p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                  <p className="text-xs text-amber-900 font-medium">
+                    Hay <strong className="font-bold">{criticalStockItems.length} productos</strong> con nivel de existencias por debajo de la reserva mínima.
                   </p>
                 </div>
-
                 <Link
-                  href={m.href}
-                  className="inline-flex items-center justify-between w-full py-2.5 px-4 rounded-xl bg-slate-50 hover:bg-amber-600 hover:text-white text-slate-900 font-bold text-xs transition-all border border-slate-200"
+                  href="/inventario"
+                  className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs whitespace-nowrap self-start sm:self-auto transition-colors shadow-xs"
                 >
-                  <span>{m.cta}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  Ver en Inventario
                 </Link>
               </div>
-            );
-          })}
+            )}
+          </div>
         </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>StarWaska B2B Suite © 2026 • Universidad Continental</span>
-          <span>Desarrollado por: <strong>Efraín Emiliano Portilla Alanoca</strong></span>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </AdminLayoutShell>
   );
 }

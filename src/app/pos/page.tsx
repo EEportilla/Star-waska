@@ -13,11 +13,11 @@ import { ReceiptModal } from "@/components/pos/ReceiptModal";
 import { processLocalSale, processSupabaseSale, SaleResult } from "@/lib/services/pos-service";
 import { AlertCircle } from "lucide-react";
 
-import { AdminNavbar } from "@/components/navigation/AdminNavbar";
+import { ArrowLeft } from "lucide-react";
 
 export default function POSPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
 
   useEffect(() => {
     async function loadCatalog() {
@@ -174,7 +174,6 @@ export default function POSPage() {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-slate-50 text-slate-900">
-      <AdminNavbar />
       {/* POS Top Bar */}
       <POSHeader
         searchQuery={searchQuery}

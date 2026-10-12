@@ -34,29 +34,20 @@ export function InventoryHeader({
 }: InventoryHeaderProps) {
   return (
     <div className="space-y-4 select-none">
-      {/* Top Navbar Section */}
+      {/* Top Header Actions Section */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-colors border border-slate-200"
-            title="Regresar al Portal Principal"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">
-                Control de Inventario & Kardex
-              </h1>
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                Módulo 3
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              Gestión centralizada de stock para tienda física POS y delivery con kardex valorizado.
-            </p>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">
+              Control de Inventario & Kardex
+            </h1>
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+              Almacén
+            </span>
           </div>
+          <p className="text-xs text-slate-500">
+            Gestión centralizada de stock para tienda física POS y delivery con kardex valorizado.
+          </p>
         </div>
 
         {/* Action Buttons */}

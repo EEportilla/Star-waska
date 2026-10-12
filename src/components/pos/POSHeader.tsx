@@ -51,9 +51,9 @@ export function POSHeader({
       {/* Brand & Cashier */}
       <div className="flex items-center gap-3">
         <Link
-          href="/"
+          href="/admin"
           className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-colors border border-slate-200"
-          title="Regresar al Portal Principal"
+          title="Regresar al Dashboard Ejecutivo"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>

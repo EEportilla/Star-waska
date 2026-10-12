@@ -39,13 +39,6 @@ export function ShopHeader({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-colors border border-slate-200"
-            title="Regresar al Portal Principal"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
 
           <Link href="/tienda" className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center shadow-xs">

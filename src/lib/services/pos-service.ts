@@ -49,7 +49,7 @@ export async function processSupabaseSale(params: ProcessSaleParams): Promise<Sa
   }));
 
   try {
-    const { data, error } = await supabase.rpc('process_pos_sale', {
+    const rpcCall = supabase.rpc('process_pos_sale', {
       p_cashier_id: params.cashierId || null,
       p_customer_name: params.customerName || 'Cliente Mostrador',
       p_customer_doc: params.customerDoc || null,
@@ -58,6 +58,12 @@ export async function processSupabaseSale(params: ProcessSaleParams): Promise<Sa
       p_amount_paid: params.amountPaid,
       p_receipt_type: params.receiptType,
     });
+
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Timeout en transacción POS (2000ms)')), 2000)
+    );
+
+    const { data, error } = await Promise.race([rpcCall, timeout]);
 
     if (error) {
       console.warn('Fallback a procesamiento transaccional simulado por falta de credenciales de red:', error.message);

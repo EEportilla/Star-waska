@@ -35,30 +35,20 @@ export function ReportsHeader({
 
   return (
     <div className="space-y-4 select-none">
-      {/* Top Navbar */}
+      {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-colors border border-slate-200"
-            title="Regresar al Portal Principal"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">
-                Facturación & Reportes Administrativos
-              </h1>
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
-                Módulo 6 • B2B Analytics
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              Corte de caja por turno, rotación de marcas, reposición de inventario y emisión de comprobantes.
-            </p>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">
+              Facturación & Reportes Administrativos
+            </h1>
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">
+              Auditoría
+            </span>
           </div>
+          <p className="text-xs text-slate-500">
+            Corte de caja por turno, rotación de marcas, reposición de inventario y comprobantes.
+          </p>
         </div>
 
         {/* Action Buttons */}

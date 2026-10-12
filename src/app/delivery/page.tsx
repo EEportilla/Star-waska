@@ -10,7 +10,7 @@ import { AssignDriverModal } from "@/components/delivery/AssignDriverModal";
 import { LiveTrackingView } from "@/components/delivery/LiveTrackingView";
 import { CheckCircle2, Truck } from "lucide-react";
 
-import { AdminNavbar } from "@/components/navigation/AdminNavbar";
+import { AdminLayoutShell } from "@/components/navigation/AdminLayoutShell";
 
 export default function DeliveryPage() {
   const [orders, setOrders] = useState<Order[]>(INITIAL_ACTIVE_ORDERS);
@@ -111,9 +111,7 @@ export default function DeliveryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between select-none">
-      <AdminNavbar />
-
+    <AdminLayoutShell activeDeliveriesCount={ordersCounts.pending + ordersCounts.preparing + ordersCounts.in_transit}>
       {/* Toast Notification */}
       {notification && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
@@ -123,7 +121,7 @@ export default function DeliveryPage() {
       )}
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-6">
+      <div className="w-full space-y-6">
         {/* Header */}
         <DeliveryHeader
           activeTab={activeTab}
@@ -177,14 +175,6 @@ export default function DeliveryPage() {
         onClose={() => setTargetOrderForDriver(null)}
         onAssign={handleAssignDriver}
       />
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500 mt-8">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>StarWaska • Módulo 5: Logística y Seguimiento de Despachos en Vivo</span>
-          <span>Desarrollado por: <strong>Efraín Emiliano Portilla Alanoca</strong></span>
-        </div>
-      </footer>
-    </div>
+    </AdminLayoutShell>
   );
 }

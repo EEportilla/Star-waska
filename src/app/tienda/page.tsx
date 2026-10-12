@@ -12,15 +12,15 @@ import { CheckoutModal } from "@/components/shop/CheckoutModal";
 import { OrderConfirmationModal } from "@/components/shop/OrderConfirmationModal";
 import { B2BOrderMatrixModal } from "@/components/shop/B2BOrderMatrixModal";
 import { AuthModal } from "@/components/auth/AuthModal";
-import { 
-  CheckCircle2, 
-  AlertCircle, 
-  LayoutGrid, 
-  Beer, 
-  Wine, 
-  GlassWater, 
-  Coffee, 
-  Cookie, 
+import {
+  CheckCircle2,
+  AlertCircle,
+  LayoutGrid,
+  Beer,
+  Wine,
+  GlassWater,
+  Coffee,
+  Cookie,
   LucideIcon,
   ShoppingBag,
   Sparkles,
@@ -40,8 +40,8 @@ const ICON_MAP: Record<string, LucideIcon> = {
 };
 
 export default function ShopPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
 
   useEffect(() => {
     async function loadCatalog() {
@@ -83,7 +83,7 @@ export default function ShopPage() {
       const matchCat = selectedCategory ? p.category_id === selectedCategory : true;
       const matchQuery = searchQuery.trim()
         ? p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
+        (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()))
         : true;
       return matchCat && matchQuery;
     });
@@ -232,62 +232,16 @@ export default function ShopPage() {
 
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full space-y-6">
-        {/* Banner Hero B2B Enterprise */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 text-white p-6 sm:p-8 rounded-2xl shadow-sm flex flex-col lg:flex-row items-center justify-between gap-6 border border-slate-700">
-          <div className="space-y-3 max-w-2xl text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30 backdrop-blur-xs">
-              <Building2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>Portal Mayorista B2B & Abastecimiento Comercial</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight">
-              Precios de Distribuidor por Fardos y Cajas Cerradas
-            </h1>
-            <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-              Atención especializada a licorerías, restobares, discotecas, minimarkets y organizadores de eventos en Huancayo, El Tambo y Chilca. Emisión de Factura electrónica y flete programado.
-            </p>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-1 text-xs text-amber-200">
-              <div className="flex items-center gap-1.5 font-bold">
-                <Percent className="w-4 h-4 text-amber-400" />
-                <span>Descuento por volumen (3+ cajas)</span>
-              </div>
-              <div className="flex items-center gap-1.5 font-bold">
-                <Truck className="w-4 h-4 text-amber-400" />
-                <span>Despacho en furgón logístico</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 w-full sm:w-auto flex-shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsMatrixOpen(true)}
-              className="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/10 transition-all"
-            >
-              <TableProperties className="w-4 h-4" />
-              <span>Abrir Matriz de Pedido Masivo</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsCartOpen(true)}
-              className="px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all border border-slate-200"
-            >
-              <ShoppingBag className="w-4 h-4 text-amber-600" />
-              <span>Ver Pedido ({cartTotalCount} ítems)</span>
-            </button>
-          </div>
-        </div>
 
         {/* Category Filters Carousel */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
           <button
             onClick={() => setSelectedCategory(null)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shadow-xs ${
-              selectedCategory === null
-                ? "bg-amber-600 text-white border-amber-600 shadow-amber-600/10"
-                : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
-            }`}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shadow-xs ${selectedCategory === null
+              ? "bg-amber-600 text-white border-amber-600 shadow-amber-600/10"
+              : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
+              }`}
           >
             <LayoutGrid className="w-4 h-4" />
             <span>Todos los Productos</span>
@@ -301,11 +255,10 @@ export default function ShopPage() {
               <button
                 key={c.id}
                 onClick={() => setSelectedCategory(c.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shadow-xs ${
-                  isSelected
-                    ? "bg-amber-600 text-white border-amber-600 shadow-amber-600/10"
-                    : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
-                }`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shadow-xs ${isSelected
+                  ? "bg-amber-600 text-white border-amber-600 shadow-amber-600/10"
+                  : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
+                  }`}
               >
                 <Icon className="w-4 h-4" />
                 <span>{c.name}</span>
