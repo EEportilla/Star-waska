@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { CartItem, PaymentMethod } from "@/types";
 import { formatCurrency } from "@/lib/utils";
+import {
+  HUANCAYO_DISTRICTS,
+  calculateCartTotals,
+} from "@/lib/pricing";
 import { 
   X, 
   MapPin, 
@@ -17,13 +21,17 @@ import {
   Building2,
   ReceiptText,
   Clock,
-  Landmark
+  Landmark,
+  AlertCircle,
+  Loader2
 } from "lucide-react";
 
 interface CheckoutModalProps {
   isOpen: boolean;
   items: CartItem[];
   deliveryFee: number;
+  isSubmitting?: boolean;
+  submitError?: string | null;
   onClose: () => void;
   onConfirmOrder: (data: {
     recipientName: string;
@@ -38,21 +46,15 @@ interface CheckoutModalProps {
     isCorporate?: boolean;
     companyRuc?: string;
     companyName?: string;
-  }) => void;
+  }) => void | Promise<void>;
 }
-
-const HUANCAYO_DISTRICTS = [
-  { name: "Huancayo Centro", fee: 5.0, lat: -12.0683, lng: -75.2104 },
-  { name: "El Tambo", fee: 6.0, lat: -12.0532, lng: -75.2215 },
-  { name: "Chilca", fee: 6.0, lat: -12.0825, lng: -75.2048 },
-  { name: "Pilcomayo", fee: 8.0, lat: -12.0450, lng: -75.2530 },
-  { name: "San Jerónimo de Tunán", fee: 10.0, lat: -11.9560, lng: -75.2850 },
-];
 
 export function CheckoutModal({
   isOpen,
   items,
   deliveryFee,
+  isSubmitting = false,
+  submitError = null,
   onClose,
   onConfirmOrder,
 }: CheckoutModalProps) {
@@ -62,7 +64,8 @@ export function CheckoutModal({
   const [district, setDistrict] = useState("Huancayo Centro");
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
-  const [amountToPayWith, setAmountToPayWith] = useState<string>("200");
+  const [amountToPayWith, setAmountToPayWith] = useState<string>("");
+  const [validationError, setValidationError] = useState<string | null>(null);
   
   // B2B Corporate Fields
   const [isCorporate, setIsCorporate] = useState(false);
@@ -76,20 +79,34 @@ export function CheckoutModal({
   });
   const [gpsActive, setGpsActive] = useState(false);
 
-  if (!isOpen) return null;
-
-  const subtotal = items.reduce((acc, ci) => {
-    const isCase = ci.unit_type === "case";
-    const unitPrice = isCase ? (ci.product.case_price || ci.product.price * 12) : ci.product.price;
-    return acc + unitPrice * ci.quantity;
-  }, 0);
-
   const selectedDistrictObj = HUANCAYO_DISTRICTS.find((d) => d.name === district);
   const activeDeliveryFee = selectedDistrictObj ? selectedDistrictObj.fee : deliveryFee;
-  const total = subtotal + activeDeliveryFee;
+  const { subtotal, total } = calculateCartTotals(items, activeDeliveryFee);
 
-  const numericPayWith = parseFloat(amountToPayWith) || total;
+  useEffect(() => {
+    if (!gpsActive && selectedDistrictObj) {
+      setCoords({ lat: selectedDistrictObj.lat, lng: selectedDistrictObj.lng });
+    }
+  }, [gpsActive, selectedDistrictObj]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setValidationError(null);
+      setAmountToPayWith((prev) => {
+        const parsed = parseFloat(prev);
+        if (!prev || Number.isNaN(parsed) || parsed < total) {
+          return total.toFixed(2);
+        }
+        return prev;
+      });
+    }
+  }, [isOpen, total]);
+
+  if (!isOpen) return null;
+
+  const numericPayWith = parseFloat(amountToPayWith) || 0;
   const estimatedChange = Math.max(0, numericPayWith - total);
+  const activeError = submitError || validationError;
 
   const handleDetectGPS = () => {
     setGpsActive(true);
@@ -112,8 +129,30 @@ export function CheckoutModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!recipientName.trim() || !recipientPhone.trim() || !deliveryAddress.trim()) return;
-    if (isCorporate && (!companyRuc.trim() || !companyName.trim())) return;
+    if (isSubmitting) return;
+
+    setValidationError(null);
+
+    if (!recipientName.trim() || !recipientPhone.trim() || !deliveryAddress.trim()) {
+      setValidationError("Completa el nombre, teléfono y dirección de entrega.");
+      return;
+    }
+
+    if (isCorporate) {
+      if (!/^[0-9]{11}$/.test(companyRuc.trim())) {
+        setValidationError("El RUC corporativo debe tener exactamente 11 dígitos numéricos.");
+        return;
+      }
+      if (!companyName.trim()) {
+        setValidationError("Ingresa la Razón Social para emitir factura B2B.");
+        return;
+      }
+    }
+
+    if (paymentMethod === "cash" && numericPayWith < total) {
+      setValidationError(`El monto en efectivo debe ser al menos ${formatCurrency(total)}.`);
+      return;
+    }
 
     onConfirmOrder({
       recipientName: recipientName.trim(),
@@ -132,7 +171,7 @@ export function CheckoutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in select-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm select-none">
       <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -414,6 +453,7 @@ export function CheckoutModal({
                   </label>
                   <input
                     type="number"
+                    step="0.01"
                     min={total}
                     value={amountToPayWith}
                     onChange={(e) => setAmountToPayWith(e.target.value)}
@@ -454,21 +494,42 @@ export function CheckoutModal({
             </div>
           </div>
 
+          {activeError && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
+              <span>{activeError}</span>
+            </div>
+          )}
+
           {/* Submit */}
           <div className="flex items-center gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition-colors border border-slate-200"
+              disabled={isSubmitting}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-bold text-xs sm:text-sm transition-colors border border-slate-200"
             >
               Volver al Carrito
             </button>
             <button
               type="submit"
-              className="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all"
+              disabled={isSubmitting}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
             >
-              <CheckCircle2 className="w-4 h-4 font-bold" />
-              <span>Confirmar y Enviar Pedido</span>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Registrando Pedido...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4 font-bold" />
+                  <span>Confirmar y Enviar Pedido</span>
+                </>
+              )}
             </button>
           </div>
         </form>

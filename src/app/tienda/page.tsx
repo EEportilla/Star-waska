@@ -1,10 +1,17 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Product, Category, CartItem, PaymentMethod } from "@/types";
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from "@/lib/data/mock-data";
 import { getProducts, getCategories } from "@/lib/services/catalog-service";
 import { createOnlineDeliveryOrder, DeliveryOrderResult } from "@/lib/services/delivery-service";
+import { getCurrentUserProfile } from "@/lib/services/auth-service";
+import { sanitizeInternalRedirectPath } from "@/lib/auth-routes";
+import {
+  getProductUnitsInCart,
+  getDistrictDeliveryFee,
+  UNITS_PER_CASE,
+} from "@/lib/pricing";
 import { ShopHeader } from "@/components/shop/ShopHeader";
 import { PublicProductCard } from "@/components/shop/PublicProductCard";
 import { CartDrawer } from "@/components/shop/CartDrawer";
@@ -63,9 +70,57 @@ export default function ShopPage() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isMatrixOpen, setIsMatrixOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authRedirectedFrom, setAuthRedirectedFrom] = useState<string | null>(null);
+  const [authInitialError, setAuthInitialError] = useState<string | null>(null);
   const [orderResult, setOrderResult] = useState<DeliveryOrderResult | null>(null);
 
+  const handleCloseAuthModal = useCallback(() => {
+    setIsAuthOpen(false);
+    setAuthRedirectedFrom(null);
+    setAuthInitialError(null);
+  }, []);
+
+  // Abrir AuthModal automáticamente si el middleware redirigió con ?auth=login
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth") !== "login") return;
+
+    let isMounted = true;
+    const safeRedirect = sanitizeInternalRedirectPath(params.get("redirectedFrom"));
+    const reason = params.get("reason");
+    const inactiveMsg =
+      reason === "inactive"
+        ? "Tu cuenta se encuentra desactivada. Contacta al administrador."
+        : null;
+
+    getCurrentUserProfile()
+      .then(({ user, profile }) => {
+        if (!isMounted) return;
+        // Limpiar query params únicamente tras validar montaje (seguro bajo React 18 StrictMode)
+        window.history.replaceState(null, "", window.location.pathname);
+        if (!user || !profile || profile.is_active !== true) {
+          setAuthRedirectedFrom(safeRedirect);
+          setAuthInitialError(inactiveMsg);
+          setIsAuthOpen(true);
+        }
+      })
+      .catch(() => {
+        if (!isMounted) return;
+        window.history.replaceState(null, "", window.location.pathname);
+        setAuthRedirectedFrom(safeRedirect);
+        setAuthInitialError(inactiveMsg);
+        setIsAuthOpen(true);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
   const [notification, setNotification] = useState<string | null>(null);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const isSubmittingOrderRef = useRef(false);
 
   const triggerToast = (msg: string) => {
     setNotification(msg);
@@ -89,10 +144,22 @@ export default function ShopPage() {
     });
   }, [products, selectedCategory, searchQuery]);
 
-  // Cart actions
+  // Cart actions (validando unidades físicas reales: 1 caja = 12 unidades)
   const handleAddToCart = (product: Product, unitType: "unit" | "case" = "unit") => {
-    if (product.current_stock <= 0) {
-      triggerToast(`⚠️ El producto ${product.name} está temporalmente agotado.`);
+    const unitsPerAddition = unitType === "case" ? (product.units_per_case || UNITS_PER_CASE) : 1;
+
+    if (product.current_stock < unitsPerAddition) {
+      triggerToast(
+        unitType === "case"
+          ? `Stock insuficiente para 1 caja (${unitsPerAddition} unid.) de ${product.name}. Disponible: ${product.current_stock} unid.`
+          : `El producto ${product.name} está temporalmente agotado.`
+      );
+      return;
+    }
+
+    const unitsAlreadyInCart = getProductUnitsInCart(cartItems, product.id);
+    if (unitsAlreadyInCart + unitsPerAddition > product.current_stock) {
+      triggerToast(`Stock máximo disponible alcanzado para ${product.name} (${product.current_stock} unid.).`);
       return;
     }
 
@@ -101,10 +168,6 @@ export default function ShopPage() {
         (item) => item.product.id === product.id && (item.unit_type || "unit") === unitType
       );
       if (existing) {
-        if (existing.quantity >= product.current_stock) {
-          triggerToast(`⚠️ Stock máximo disponible alcanzado.`);
-          return prev;
-        }
         return prev.map((item) =>
           item.product.id === product.id && (item.unit_type || "unit") === unitType
             ? { ...item, quantity: item.quantity + 1 }
@@ -115,20 +178,30 @@ export default function ShopPage() {
     });
 
     const label = unitType === "case" ? `Caja/Fardo de ${product.name}` : product.name;
-    triggerToast(`🛒 ${label} añadido al carrito.`);
+    triggerToast(`${label} añadido al carrito.`);
   };
 
   const handleUpdateQuantity = (productId: string, unitType: "unit" | "case", delta: number) => {
+    if (delta > 0) {
+      const target = cartItems.find(
+        (item) => item.product.id === productId && (item.unit_type || "unit") === unitType
+      );
+      if (target) {
+        const unitsPerStep = unitType === "case" ? (target.product.units_per_case || UNITS_PER_CASE) : 1;
+        const currentUnits = getProductUnitsInCart(cartItems, productId);
+        if (currentUnits + delta * unitsPerStep > target.product.current_stock) {
+          triggerToast(`No hay más stock disponible para ${target.product.name} (${target.product.current_stock} unid.).`);
+          return;
+        }
+      }
+    }
+
     setCartItems((prev) =>
       prev
         .map((item) => {
           if (item.product.id === productId && (item.unit_type || "unit") === unitType) {
             const newQty = item.quantity + delta;
             if (newQty <= 0) return null;
-            if (newQty > item.product.current_stock) {
-              triggerToast(`⚠️ No hay más unidades/cajas en stock.`);
-              return item;
-            }
             return { ...item, quantity: newQty };
           }
           return item;
@@ -145,42 +218,57 @@ export default function ShopPage() {
     );
   };
 
-  // Add bulk items from matrix
+  // Add bulk items from matrix validating physical stock
   const handleAddBulkItems = (bulkItems: CartItem[]) => {
-    setCartItems((prev) => {
-      let updated = [...prev];
-      for (const bi of bulkItems) {
-        const itemType = bi.unit_type || "unit";
-        const existingIndex = updated.findIndex(
-          (u) => u.product.id === bi.product.id && (u.unit_type || "unit") === itemType
-        );
-        if (existingIndex >= 0) {
-          updated[existingIndex] = {
-            ...updated[existingIndex],
-            quantity: updated[existingIndex].quantity + bi.quantity,
-          };
-        } else {
-          updated.push({
-            product: bi.product,
-            quantity: bi.quantity,
-            unit_type: itemType,
-          });
-        }
-      }
-      return updated;
-    });
+    const updated = [...cartItems];
+    let skipped = 0;
 
-    triggerToast(`📦 ${bulkItems.length} líneas añadidas al pedido masivo B2B.`);
+    for (const bi of bulkItems) {
+      const itemType = bi.unit_type === "case" ? "case" : "unit";
+      const unitsPerQty = itemType === "case" ? (bi.product.units_per_case || UNITS_PER_CASE) : 1;
+      const neededUnits = bi.quantity * unitsPerQty;
+      const existingUnits = getProductUnitsInCart(updated, bi.product.id);
+
+      if (existingUnits + neededUnits > bi.product.current_stock) {
+        skipped++;
+        continue;
+      }
+
+      const existingIndex = updated.findIndex(
+        (u) => u.product.id === bi.product.id && (u.unit_type || "unit") === itemType
+      );
+      if (existingIndex >= 0) {
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: updated[existingIndex].quantity + bi.quantity,
+        };
+      } else {
+        updated.push({
+          product: bi.product,
+          quantity: bi.quantity,
+          unit_type: itemType,
+        });
+      }
+    }
+
+    setCartItems(updated);
+
+    if (skipped > 0) {
+      triggerToast(`Se añadieron líneas válidas; ${skipped} línea(s) excedían el stock físico disponible.`);
+    } else {
+      triggerToast(`${bulkItems.length} líneas añadidas al pedido masivo B2B.`);
+    }
   };
 
   // Proceed to checkout
   const handleProceedToCheckout = () => {
+    setCheckoutError(null);
     setIsCartOpen(false);
     setIsCheckoutOpen(true);
   };
 
-  // Confirm delivery order
-  const handleConfirmOrder = (data: {
+  // Confirm delivery order via atomic RPC create_delivery_order
+  const handleConfirmOrder = async (data: {
     recipientName: string;
     recipientPhone: string;
     deliveryAddress: string;
@@ -194,15 +282,37 @@ export default function ShopPage() {
     companyRuc?: string;
     companyName?: string;
   }) => {
-    const result = createOnlineDeliveryOrder({
-      ...data,
-      items: cartItems,
-      deliveryFee: 5.0,
-    });
+    if (isSubmittingOrderRef.current) return;
+    isSubmittingOrderRef.current = true;
+    setIsSubmittingOrder(true);
+    setCheckoutError(null);
 
-    setCartItems([]);
-    setIsCheckoutOpen(false);
-    setOrderResult(result);
+    try {
+      const result = await createOnlineDeliveryOrder({
+        ...data,
+        items: cartItems,
+        deliveryFee: getDistrictDeliveryFee(data.district),
+      });
+
+      if (!result.success) {
+        const errMsg = result.error || "No se pudo registrar el pedido. Verifica el stock disponible.";
+        setCheckoutError(errMsg);
+        triggerToast(`Error en pedido: ${errMsg}`);
+        return;
+      }
+
+      setCartItems([]);
+      setIsCheckoutOpen(false);
+      setCheckoutError(null);
+      setOrderResult(result);
+
+      // Refrescar stock actualizado tras transacción confirmada
+      const refreshedProducts = await getProducts();
+      setProducts(refreshedProducts);
+    } finally {
+      isSubmittingOrderRef.current = false;
+      setIsSubmittingOrder(false);
+    }
   };
 
   const getCategoryName = (catId?: string | null) => {
@@ -214,8 +324,11 @@ export default function ShopPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between select-none">
       {/* Toast Notification */}
       {notification && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="w-4 h-4 text-amber-400" />
+        <div
+          role="alert"
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4 text-amber-400 flex-shrink-0" />
           <span>{notification}</span>
         </div>
       )}
@@ -235,10 +348,11 @@ export default function ShopPage() {
 
 
         {/* Category Filters Carousel */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-2">
           <button
+            type="button"
             onClick={() => setSelectedCategory(null)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shadow-xs ${selectedCategory === null
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shadow-sm ${selectedCategory === null
               ? "bg-amber-600 text-white border-amber-600 shadow-amber-600/10"
               : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
               }`}
@@ -253,9 +367,10 @@ export default function ShopPage() {
 
             return (
               <button
+                type="button"
                 key={c.id}
                 onClick={() => setSelectedCategory(c.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shadow-xs ${isSelected
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all border shadow-sm ${isSelected
                   ? "bg-amber-600 text-white border-amber-600 shadow-amber-600/10"
                   : "bg-white hover:bg-slate-100 text-slate-700 border-slate-200"
                   }`}
@@ -309,7 +424,13 @@ export default function ShopPage() {
         isOpen={isCheckoutOpen}
         items={cartItems}
         deliveryFee={5.0}
-        onClose={() => setIsCheckoutOpen(false)}
+        isSubmitting={isSubmittingOrder}
+        submitError={checkoutError}
+        onClose={() => {
+          if (isSubmittingOrder) return;
+          setCheckoutError(null);
+          setIsCheckoutOpen(false);
+        }}
         onConfirmOrder={handleConfirmOrder}
       />
 
@@ -331,16 +452,12 @@ export default function ShopPage() {
       {/* Auth Modal Popup */}
       <AuthModal
         isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
+        redirectedFrom={authRedirectedFrom}
+        initialError={authInitialError}
+        onClose={handleCloseAuthModal}
       />
 
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-6 text-xs text-slate-500 mt-12 shadow-inner">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>StarWaska Distribuidora B2B & Delivery © 2026 • Universidad Continental</span>
-          <span>Desarrollado por: <strong>Efraín Emiliano Portilla Alanoca</strong></span>
-        </div>
-      </footer>
+      
     </div>
   );
 }

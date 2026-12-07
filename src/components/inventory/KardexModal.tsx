@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { InventoryKardex, Product } from "@/types";
 import { formatDatePeru } from "@/lib/utils";
-import { 
-  X, 
-  History, 
-  ArrowUpRight, 
-  ArrowDownLeft, 
-  RotateCw, 
+import {
+  X,
+  History,
+  ArrowUpRight,
+  ArrowDownLeft,
+  RotateCw,
   FileSpreadsheet,
-  Download
 } from "lucide-react";
 
 interface KardexModalProps {
@@ -30,6 +29,12 @@ export function KardexModal({
 }: KardexModalProps) {
   const [filterProductId, setFilterProductId] = useState<string>(selectedProduct?.id || "");
 
+  useEffect(() => {
+    if (isOpen) {
+      setFilterProductId(selectedProduct?.id || "");
+    }
+  }, [isOpen, selectedProduct]);
+
   if (!isOpen) return null;
 
   const filteredEntries = kardexEntries
@@ -41,7 +46,7 @@ export function KardexModal({
     return p ? p.name : "Producto desconocido";
   };
 
-  const getMovementBadge = (type: string, qty: number) => {
+  const getMovementBadge = (type: string) => {
     switch (type) {
       case "restock":
         return (
@@ -64,6 +69,13 @@ export function KardexModal({
             <span>Salida Delivery</span>
           </span>
         );
+      case "cancellation":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 border border-rose-200 text-[11px] font-bold">
+            <RotateCw className="w-3 h-3 text-rose-600" />
+            <span>Reversión / Cancelación</span>
+          </span>
+        );
       default:
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold">
@@ -75,7 +87,11 @@ export function KardexModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in select-none">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+    >
       <div className="w-full max-w-4xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[88vh]">
         {/* Header */}
         <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -92,7 +108,9 @@ export function KardexModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Cerrar historial Kardex"
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
           >
             <X className="w-4 h-4" />
@@ -155,7 +173,7 @@ export function KardexModal({
                       {getProductName(entry.product_id)}
                     </td>
                     <td className="py-2.5 px-3">
-                      {getMovementBadge(entry.movement_type, entry.quantity)}
+                      {getMovementBadge(entry.movement_type)}
                     </td>
                     <td className="py-2.5 px-3 text-center font-mono font-semibold text-slate-600">
                       {entry.previous_stock}
@@ -184,6 +202,7 @@ export function KardexModal({
         {/* Footer */}
         <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end">
           <button
+            type="button"
             onClick={onClose}
             className="py-1.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors"
           >

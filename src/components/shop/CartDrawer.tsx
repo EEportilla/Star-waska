@@ -2,6 +2,11 @@
 
 import { CartItem } from "@/types";
 import { formatCurrency } from "@/lib/utils";
+import {
+  calculateCartTotals,
+  calculateCartItemLineTotal,
+  UNITS_PER_CASE,
+} from "@/lib/pricing";
 import { 
   X, 
   Trash2, 
@@ -14,7 +19,7 @@ import {
   Package, 
   ShieldCheck 
 } from "lucide-react";
-import Image from "next/image";
+import { ProductImage } from "@/components/ui/ProductImage";
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -37,25 +42,8 @@ export function CartDrawer({
 }: CartDrawerProps) {
   if (!isOpen) return null;
 
-  // Calculate items and subtotals respecting unit and case pricing
-  let subtotal = 0;
-  let totalCases = 0;
-  let totalUnits = 0;
-
-  items.forEach((item) => {
-    if (item.unit_type === 'case' && item.product.case_price) {
-      totalCases += item.quantity;
-      const pricePerCase = item.quantity >= 3 && item.product.tier_price_3_plus
-        ? item.product.tier_price_3_plus
-        : item.product.case_price;
-      subtotal += pricePerCase * item.quantity;
-    } else {
-      totalUnits += item.quantity;
-      subtotal += item.product.price * item.quantity;
-    }
-  });
-
-  const total = subtotal + (items.length > 0 ? deliveryFee : 0);
+  // Calculate items and subtotals respecting unified B2B pricing rules (synced with PostgreSQL)
+  const { subtotal, totalCases, totalUnits, total } = calculateCartTotals(items, deliveryFee);
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden select-none">
@@ -104,10 +92,8 @@ export function CartDrawer({
             ) : (
               items.map((item, idx) => {
                 const isCase = item.unit_type === 'case';
-                const unitPrice = isCase
-                  ? (item.quantity >= 3 && item.product.tier_price_3_plus ? item.product.tier_price_3_plus : (item.product.case_price || item.product.price))
-                  : item.product.price;
-                const lineTotal = unitPrice * item.quantity;
+                const { effectiveLinePrice: unitPrice, lineSubtotal: lineTotal } =
+                  calculateCartItemLineTotal(item);
 
                 return (
                   <div
@@ -116,19 +102,12 @@ export function CartDrawer({
                   >
                     {/* Thumbnail */}
                     <div className="relative w-12 h-12 rounded-lg bg-white border border-slate-200 overflow-hidden flex-shrink-0">
-                      {item.product.image_url ? (
-                        <Image
-                          src={item.product.image_url}
-                          alt={item.product.name}
-                          fill
-                          sizes="48px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-400">
-                          B2B
-                        </div>
-                      )}
+                      <ProductImage
+                        src={item.product.image_url}
+                        alt={item.product.name}
+                        sizes="48px"
+                        className="object-cover"
+                      />
                     </div>
 
                     {/* Info */}
@@ -137,7 +116,7 @@ export function CartDrawer({
                         <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded ${
                           isCase ? "bg-amber-100 text-amber-900 border border-amber-200" : "bg-slate-200 text-slate-700"
                         }`}>
-                          {isCase ? `Caja x ${item.product.units_per_case || 12}` : "Unidad"}
+                          {isCase ? `Caja x ${UNITS_PER_CASE}` : "Unidad"}
                         </span>
                       </div>
 

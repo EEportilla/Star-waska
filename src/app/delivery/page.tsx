@@ -1,22 +1,76 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Order, OrderStatus } from "@/types";
-import { INITIAL_ACTIVE_ORDERS } from "@/lib/services/delivery-service";
-import { ACTIVE_DRIVERS, DeliveryDriver } from "@/lib/data/drivers-data";
+import {
+  ActiveDriver,
+  activeDriverToProfile,
+  getActiveDeliveryOrders,
+  getActiveDriversFromDb,
+  updateDeliveryStatusInDb,
+} from "@/lib/services/delivery-service";
 import { DeliveryHeader } from "@/components/delivery/DeliveryHeader";
 import { DeliveryCard } from "@/components/delivery/DeliveryCard";
 import { AssignDriverModal } from "@/components/delivery/AssignDriverModal";
 import { LiveTrackingView } from "@/components/delivery/LiveTrackingView";
 import { CheckCircle2, Truck } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 import { AdminLayoutShell } from "@/components/navigation/AdminLayoutShell";
 
 export default function DeliveryPage() {
-  const [orders, setOrders] = useState<Order[]>(INITIAL_ACTIVE_ORDERS);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [drivers, setDrivers] = useState<ActiveDriver[]>([]);
   const [activeTab, setActiveTab] = useState<"panel" | "tracking">("panel");
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const isUpdatingRef = useRef(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadOrdersAndDrivers() {
+      const [activeOrders, activeDrivers] = await Promise.all([
+        getActiveDeliveryOrders(),
+        getActiveDriversFromDb(),
+      ]);
+      if (!isMounted) return;
+      setOrders(activeOrders);
+      setDrivers(activeDrivers);
+    }
+    loadOrdersAndDrivers();
+
+    // Suscripción Realtime a cambios en tablas 'deliveries' y 'orders'
+    try {
+      const supabase = createClient();
+      const channel = supabase
+        .channel('realtime:deliveries')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'deliveries' },
+          () => {
+            loadOrdersAndDrivers();
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders' },
+          () => {
+            loadOrdersAndDrivers();
+          }
+        )
+        .subscribe();
+
+      return () => {
+        isMounted = false;
+        supabase.removeChannel(channel);
+      };
+    } catch (err) {
+      console.warn('Realtime subscription no disponible:', err);
+      return () => {
+        isMounted = false;
+      };
+    }
+  }, []);
 
   const [targetOrderForDriver, setTargetOrderForDriver] = useState<Order | null>(null);
   const [selectedOrderForTracking, setSelectedOrderForTracking] = useState<Order | null>(null);
@@ -53,55 +107,107 @@ export default function DeliveryPage() {
     });
   }, [orders, selectedStatus, searchQuery]);
 
-  // Advance delivery status (Realtime state transition)
-  const handleAdvanceStatus = (order: Order, nextStatus: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id === order.id) {
-          const updatedDelivery = o.delivery ? { ...o.delivery, status: nextStatus } : undefined;
+  // Advance delivery status via atomic RPC update_delivery_status
+  const handleAdvanceStatus = async (order: Order, nextStatus: OrderStatus) => {
+    if (isUpdatingRef.current) return;
+    isUpdatingRef.current = true;
+
+    try {
+      const result = await updateDeliveryStatusInDb(order.id, nextStatus);
+
+      if (!result.success) {
+        triggerToast(`Error al actualizar ${order.order_number}: ${result.error || "Operación rechazada."}`);
+        return;
+      }
+
+      const updatedAt = result.updatedAt || new Date().toISOString();
+
+      setOrders((prev) =>
+        prev.map((o) => {
+          if (o.id === order.id) {
+            const updatedDelivery = o.delivery ? { ...o.delivery, status: nextStatus } : undefined;
+            return {
+              ...o,
+              status: nextStatus,
+              delivery: updatedDelivery,
+              updated_at: updatedAt,
+            };
+          }
+          return o;
+        })
+      );
+
+      setSelectedOrderForTracking((prev) => {
+        if (prev && prev.id === order.id) {
           return {
-            ...o,
+            ...prev,
             status: nextStatus,
-            delivery: updatedDelivery,
-            updated_at: new Date().toISOString(),
+            delivery: prev.delivery ? { ...prev.delivery, status: nextStatus } : undefined,
+            updated_at: updatedAt,
           };
         }
-        return o;
-      })
-    );
+        return prev;
+      });
 
-    const statusNames: Record<OrderStatus, string> = {
-      pending: "Pendiente",
-      preparing: "En Preparación",
-      in_transit: "En Ruta",
-      delivered: "Entregado",
-      cancelled: "Cancelado",
-    };
+      if (selectedStatus === order.status) {
+        setSelectedStatus(nextStatus);
+      }
 
-    triggerToast(`🚚 Orden ${order.order_number} actualizada a: "${statusNames[nextStatus]}".`);
+      const statusNames: Record<OrderStatus, string> = {
+        pending: "Pendiente",
+        preparing: "En Preparación",
+        in_transit: "En Ruta",
+        delivered: "Entregado en Destino",
+        cancelled: "Cancelado (stock revertido)",
+      };
+
+      triggerToast(`Orden ${order.order_number} actualizada a: "${statusNames[nextStatus]}".`);
+    } finally {
+      isUpdatingRef.current = false;
+    }
   };
 
-  // Assign driver handler
-  const handleAssignDriver = (order: Order, driver: DeliveryDriver) => {
-    setOrders((prev) =>
-      prev.map((o) => {
-        if (o.id === order.id && o.delivery) {
-          return {
-            ...o,
-            delivery: {
-              ...o.delivery,
-              driver_id: driver.id,
-              driver: driver,
-              assigned_at: new Date().toISOString(),
-            },
-          };
-        }
-        return o;
-      })
-    );
+  // Assign real driver from public.profiles via atomic RPC
+  const handleAssignDriver = async (order: Order, driver: ActiveDriver) => {
+    if (isUpdatingRef.current) return;
+    isUpdatingRef.current = true;
 
-    setTargetOrderForDriver(null);
-    triggerToast(`🛵 Motorizado ${driver.full_name} asignado a la orden ${order.order_number}.`);
+    try {
+      const result = await updateDeliveryStatusInDb(order.id, order.status, driver.id);
+
+      if (!result.success) {
+        triggerToast(`Error al asignar repartidor: ${result.error || "No se pudo completar la asignación."}`);
+        return;
+      }
+
+      const driverProfile = activeDriverToProfile(driver);
+      const nowIso = result.updatedAt || new Date().toISOString();
+
+      setOrders((prev) =>
+        prev.map((o) => {
+          if (o.id === order.id && o.delivery) {
+            return {
+              ...o,
+              delivery: {
+                ...o.delivery,
+                driver_id: driver.id,
+                driver: driverProfile,
+                assigned_at: nowIso,
+              },
+            };
+          }
+          return o;
+        })
+      );
+
+      setTargetOrderForDriver(null);
+      triggerToast(`Motorizado ${driver.full_name} asignado a la orden ${order.order_number}.`);
+
+      const refreshedDrivers = await getActiveDriversFromDb();
+      setDrivers(refreshedDrivers);
+    } finally {
+      isUpdatingRef.current = false;
+    }
   };
 
   // Open live tracker for a specific order
@@ -114,8 +220,11 @@ export default function DeliveryPage() {
     <AdminLayoutShell activeDeliveriesCount={ordersCounts.pending + ordersCounts.preparing + ordersCounts.in_transit}>
       {/* Toast Notification */}
       {notification && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="w-4 h-4 text-purple-400" />
+        <div
+          role="alert"
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4 text-purple-400 flex-shrink-0" />
           <span>{notification}</span>
         </div>
       )}
@@ -172,6 +281,7 @@ export default function DeliveryPage() {
       <AssignDriverModal
         isOpen={Boolean(targetOrderForDriver)}
         order={targetOrderForDriver}
+        drivers={drivers}
         onClose={() => setTargetOrderForDriver(null)}
         onAssign={handleAssignDriver}
       />

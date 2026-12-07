@@ -2,20 +2,19 @@
 
 import { useState } from "react";
 import { Order, OrderStatus } from "@/types";
-import { formatCurrency, formatDatePeru } from "@/lib/utils";
-import { 
-  Clock, 
-  PackageCheck, 
-  Send, 
-  CheckCircle2, 
-  MapPin, 
-  Phone, 
-  Truck, 
-  Store, 
-  Navigation, 
+import { formatCurrency } from "@/lib/utils";
+import {
+  Clock,
+  PackageCheck,
+  Send,
+  CheckCircle2,
+  MapPin,
+  Phone,
+  Truck,
+  Store,
+  Navigation,
   MessageCircle,
   Search,
-  AlertCircle
 } from "lucide-react";
 
 interface LiveTrackingViewProps {
@@ -95,16 +94,17 @@ export function LiveTrackingView({
       case "preparing": return 1;
       case "in_transit": return 2;
       case "delivered": return 3;
-      default: return 0;
+      case "cancelled": return -1;
+      default: return -1;
     }
   };
 
   const currentStepIndex = getStepIndex(activeOrder.status);
 
   return (
-    <div className="space-y-6 select-none">
+    <div className="space-y-6">
       {/* Search Tracker Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <form onSubmit={handleSearchOrder} className="flex items-center gap-2 flex-1 max-w-md">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -115,13 +115,13 @@ export function LiveTrackingView({
                 setSearchCode(e.target.value);
                 setErrorMsg("");
               }}
-              placeholder="Ingresa tu código (ej: ORD-20260912-1042)..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
+              placeholder="Ingresa el código de orden (ej: ORD-...)..."
+              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors shadow-xs"
+            className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors shadow-sm"
           >
             Buscar
           </button>
@@ -167,13 +167,27 @@ export function LiveTrackingView({
               </h2>
             </div>
 
-            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-purple-50 text-purple-700 border border-purple-200">
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-bold uppercase border ${
+                activeOrder.status === "cancelled"
+                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                  : activeOrder.status === "delivered"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : activeOrder.status === "preparing"
+                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                  : activeOrder.status === "pending"
+                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                  : "bg-purple-50 text-purple-700 border-purple-200"
+              }`}
+            >
               {activeOrder.status === "in_transit"
                 ? "Motorizado en Ruta"
                 : activeOrder.status === "preparing"
                 ? "En Preparación"
                 : activeOrder.status === "delivered"
                 ? "Entregado"
+                : activeOrder.status === "cancelled"
+                ? "Cancelado"
                 : "Pendiente"}
             </span>
           </div>
@@ -189,7 +203,7 @@ export function LiveTrackingView({
                 <div key={step.status} className="relative flex items-start gap-4 group">
                   {/* Step Pin Circle */}
                   <div
-                    className={`absolute -left-6 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
+                    className={`absolute -left-6 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-sm ${
                       isCurrent
                         ? "bg-purple-600 text-white ring-4 ring-purple-100 scale-110"
                         : isPassed
@@ -224,47 +238,61 @@ export function LiveTrackingView({
           </div>
 
           {/* Driver Card (if assigned) */}
-          {delivery?.driver && (
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-sm border border-purple-200">
-                    <Truck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                      Repartidor Asignado
-                    </span>
-                    <h4 className="font-bold text-slate-900 text-sm">
-                      {delivery.driver.full_name}
-                    </h4>
-                    <span className="text-xs text-slate-500">
-                      Moto • Placa: <strong>{delivery.driver.phone ? "W1-4589" : "W1-0000"}</strong>
-                    </span>
-                  </div>
-                </div>
+          {delivery?.driver && (() => {
+            const rawDigits = (delivery.driver.phone || "").replace(/\D/g, "");
+            const hasValidPhone = rawDigits.length >= 9;
+            const waNumber = hasValidPhone
+              ? rawDigits.startsWith("51") && rawDigits.length >= 11
+                ? rawDigits
+                : `51${rawDigits}`
+              : null;
 
-                <div className="flex items-center gap-2">
-                  <a
-                    href={`tel:${delivery.driver.phone || "954321987"}`}
-                    className="p-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors shadow-2xs"
-                    title="Llamar al motorizado"
-                  >
-                    <Phone className="w-4 h-4 text-blue-600" />
-                  </a>
-                  <a
-                    href={`https://wa.me/51954321987?text=Hola%20${encodeURIComponent(delivery.driver.full_name)}%2C%20consulto%20por%20mi%20pedido%20${activeOrder.order_number}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shadow-2xs"
-                    title="Enviar WhatsApp"
-                  >
-                    <MessageCircle className="w-4 h-4 text-emerald-600" />
-                  </a>
+            return (
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-sm border border-purple-200 flex-shrink-0">
+                      <Truck className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                        Repartidor Asignado
+                      </span>
+                      <h4 className="font-bold text-slate-900 text-sm truncate">
+                        {delivery.driver.full_name}
+                      </h4>
+                      <span className="text-xs text-slate-500 font-mono block">
+                        {delivery.driver.phone || "Sin teléfono registrado"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {hasValidPhone && waNumber && (
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <a
+                        href={`tel:${rawDigits}`}
+                        className="p-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors shadow-sm"
+                        title="Llamar al motorizado"
+                      >
+                        <Phone className="w-4 h-4 text-blue-600" />
+                      </a>
+                      <a
+                        href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
+                          `Hola ${delivery.driver.full_name}, consulto por el pedido ${activeOrder.order_number}`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shadow-sm"
+                        title="Enviar WhatsApp"
+                      >
+                        <MessageCircle className="w-4 h-4 text-emerald-600" />
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Right: Map Simulation & Destination Details */}
@@ -273,11 +301,11 @@ export function LiveTrackingView({
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div className="p-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                <Navigation className="w-4 h-4 text-purple-600 animate-spin" />
-                <span>Monitoreo GPS en Vivo</span>
+                <Navigation className="w-4 h-4 text-purple-600" />
+                <span>Monitoreo de Despacho</span>
               </div>
               <span className="text-[11px] font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                GPS Activo
+                {activeOrder.status === "in_transit" ? "En Ruta" : "Seguimiento"}
               </span>
             </div>
 
@@ -295,10 +323,28 @@ export function LiveTrackingView({
                 </div>
               </div>
 
-              {/* Simulated Moving Bike */}
-              <div className="relative z-10 self-center flex items-center gap-2 bg-purple-600 text-white px-3 py-1.5 rounded-full shadow-lg text-xs font-bold animate-bounce">
+              {/* Order Status Pill */}
+              <div
+                className={`relative z-10 self-center flex items-center gap-2 px-3 py-1.5 rounded-full shadow-lg text-xs font-bold ${
+                  activeOrder.status === "cancelled"
+                    ? "bg-rose-600 text-white"
+                    : activeOrder.status === "delivered"
+                    ? "bg-emerald-600 text-white"
+                    : "bg-purple-600 text-white"
+                }`}
+              >
                 <Truck className="w-3.5 h-3.5" />
-                <span>{activeOrder.status === "delivered" ? "Entregado en Destino" : "En trayecto (~12 min)"}</span>
+                <span>
+                  {activeOrder.status === "pending"
+                    ? "Esperando confirmación"
+                    : activeOrder.status === "preparing"
+                    ? "Preparando en tienda"
+                    : activeOrder.status === "in_transit"
+                    ? "En ruta hacia destino"
+                    : activeOrder.status === "delivered"
+                    ? "Entregado en destino"
+                    : "Pedido cancelado"}
+                </span>
               </div>
 
               {/* Destination Marker */}
