@@ -1,64 +1,188 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { 
-  getCalculatedShiftReport, 
-  INITIAL_HISTORICAL_RECEIPTS, 
-  INITIAL_PRODUCT_ROTATION, 
-  INITIAL_RESTOCK_SUGGESTIONS,
-  HistoricalReceipt 
+import { useState, useMemo, useEffect, useRef } from "react";
+import {
+  ReportPeriod,
+  ShiftReport,
+  ProductRotationItem,
+  HistoricalReceipt,
+  createEmptyShiftReport,
+  getShiftReportFromDb,
+  getHistoricalReceiptsFromDb,
+  getProductRotationFromDb,
+  buildRestockSuggestionsFromProducts,
 } from "@/lib/services/reporting-service";
+import { getProducts, getCategories } from "@/lib/services/catalog-service";
+import { getCurrentUserProfile } from "@/lib/services/auth-service";
+import { getActiveDeliveryOrders } from "@/lib/services/delivery-service";
+import { Category, Order, Product } from "@/types";
 import { ReportsHeader } from "@/components/reports/ReportsHeader";
 import { CashRegisterShiftCard } from "@/components/reports/CashRegisterShiftCard";
 import { ProductRotationTable } from "@/components/reports/ProductRotationTable";
 import { RestockReportCard } from "@/components/reports/RestockReportCard";
 import { ReceiptsHistoryTable } from "@/components/reports/ReceiptsHistoryTable";
-import { CheckCircle2 } from "lucide-react";
-
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { AdminLayoutShell } from "@/components/navigation/AdminLayoutShell";
 
 export default function ReportsPage() {
-  const [selectedPeriod, setSelectedPeriod] = useState<"shift" | "today" | "week" | "month">("shift");
+  const [selectedPeriod, setSelectedPeriod] = useState<ReportPeriod>("today");
   const [activeTab, setActiveTab] = useState<"summary" | "rotation" | "restock" | "receipts">("summary");
 
-  const [receipts] = useState<HistoricalReceipt[]>(INITIAL_HISTORICAL_RECEIPTS);
-  const [rotationItems] = useState(INITIAL_PRODUCT_ROTATION);
-  const [restockSuggestions] = useState(INITIAL_RESTOCK_SUGGESTIONS);
-
+  const [shiftReport, setShiftReport] = useState<ShiftReport>(() =>
+    createEmptyShiftReport("today")
+  );
+  const [receipts, setReceipts] = useState<HistoricalReceipt[]>([]);
+  const [rotationItems, setRotationItems] = useState<ProductRotationItem[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [deliveries, setDeliveries] = useState<Order[]>([]);
+  const [activeUserName, setActiveUserName] = useState<string | undefined>(undefined);
+  const [isLoadingPeriod, setIsLoadingPeriod] = useState(true);
   const [notification, setNotification] = useState<string | null>(null);
+
+  const requestIdRef = useRef(0);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const printTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+      if (printTimerRef.current) {
+        clearTimeout(printTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Cargar inventario real, despachos activos y perfil autenticado una vez al montar
+  useEffect(() => {
+    let isMounted = true;
+    async function loadInitialContext() {
+      try {
+        const [fetchedProducts, fetchedCategories, fetchedDeliveries, userSession] =
+          await Promise.all([
+            getProducts({ includeCost: true, allowMockFallback: false }),
+            getCategories({ allowMockFallback: false }),
+            getActiveDeliveryOrders(100),
+            getCurrentUserProfile(),
+          ]);
+        if (!isMounted) return;
+        setProducts(fetchedProducts);
+        setCategories(fetchedCategories);
+        setDeliveries(fetchedDeliveries);
+        const resolvedName =
+          userSession.profile?.full_name || userSession.user?.email?.split("@")[0];
+        setActiveUserName(resolvedName);
+      } catch (err) {
+        console.warn("Error al cargar contexto inicial de reportes:", err);
+      }
+    }
+    loadInitialContext();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Recargar arqueo, rotación y comprobantes reales cuando cambia el periodo (America/Lima)
+  useEffect(() => {
+    const currentRequestId = ++requestIdRef.current;
+
+    async function loadPeriodReports() {
+      setIsLoadingPeriod(true);
+      try {
+        const [reportData, receiptsData, rotationData] = await Promise.all([
+          getShiftReportFromDb(selectedPeriod, activeUserName),
+          getHistoricalReceiptsFromDb(selectedPeriod, 200),
+          getProductRotationFromDb(selectedPeriod),
+        ]);
+
+        if (requestIdRef.current !== currentRequestId) return;
+
+        setShiftReport(reportData);
+        setReceipts(receiptsData);
+        setRotationItems(rotationData);
+      } catch (err) {
+        console.warn("Error al cargar reportes del periodo:", err);
+      } finally {
+        if (requestIdRef.current === currentRequestId) {
+          setIsLoadingPeriod(false);
+        }
+      }
+    }
+
+    loadPeriodReports();
+
+    return () => {
+      requestIdRef.current++;
+    };
+  }, [selectedPeriod, activeUserName]);
+
+  const restockSuggestions = useMemo(
+    () => buildRestockSuggestionsFromProducts(products, categories),
+    [products, categories]
+  );
+
+  const criticalStockCount = useMemo(
+    () => restockSuggestions.filter((s) => s.urgency === "critical" || s.urgency === "warning").length,
+    [restockSuggestions]
+  );
+
+  const activeDeliveriesCount = useMemo(
+    () =>
+      deliveries.filter(
+        (o) => o.status === "pending" || o.status === "preparing" || o.status === "in_transit"
+      ).length,
+    [deliveries]
+  );
 
   const triggerToast = (msg: string) => {
     setNotification(msg);
-    setTimeout(() => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
       setNotification((curr) => (curr === msg ? null : curr));
     }, 3000);
   };
-
-  const shiftReport = useMemo(() => {
-    return getCalculatedShiftReport(receipts);
-  }, [receipts]);
 
   const handlePrintShift = () => {
     window.print();
   };
 
   const handleGeneratePurchaseOrder = () => {
-    triggerToast("📋 Orden de compra sugerida enviada al módulo de compras.");
+    if (restockSuggestions.length === 0) {
+      triggerToast("No hay productos pendientes de reposición en este momento.");
+      return;
+    }
+    triggerToast(
+      `Lista de compra preparada con ${restockSuggestions.length} producto(s) críticos/preventivos.`
+    );
   };
 
   const handleReprintReceipt = (receipt: HistoricalReceipt) => {
-    triggerToast(`🖨️ Enviando a impresora térmica: ${receipt.receiptNumber}`);
-    setTimeout(() => {
+    triggerToast(`Preparando impresión para comprobante ${receipt.receiptNumber}.`);
+    if (printTimerRef.current) {
+      clearTimeout(printTimerRef.current);
+    }
+    printTimerRef.current = setTimeout(() => {
+      printTimerRef.current = null;
       window.print();
-    }, 500);
+    }, 300);
   };
 
   return (
-    <AdminLayoutShell>
+    <AdminLayoutShell
+      criticalStockCount={criticalStockCount}
+      activeDeliveriesCount={activeDeliveriesCount}
+    >
       {/* Toast */}
       {notification && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="w-4 h-4 text-rose-400" />
+        <div
+          role="status"
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
           <span>{notification}</span>
         </div>
       )}
@@ -74,15 +198,18 @@ export default function ReportsPage() {
           onPrintShiftReport={handlePrintShift}
         />
 
-        {/* Tab 1: Summary / Cash Register Shift Closeout */}
-        {activeTab === "summary" && (
-          <CashRegisterShiftCard report={shiftReport} />
+        {isLoadingPeriod && (
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-sm">
+            <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+            <span>Consultando datos reales de PostgreSQL (zona horaria America/Lima)...</span>
+          </div>
         )}
 
+        {/* Tab 1: Summary / Cash Register Shift Closeout */}
+        {activeTab === "summary" && <CashRegisterShiftCard report={shiftReport} />}
+
         {/* Tab 2: Brand & Product Rotation Ranking */}
-        {activeTab === "rotation" && (
-          <ProductRotationTable rotationItems={rotationItems} />
-        )}
+        {activeTab === "rotation" && <ProductRotationTable rotationItems={rotationItems} />}
 
         {/* Tab 3: Restock Purchase Planning */}
         {activeTab === "restock" && (

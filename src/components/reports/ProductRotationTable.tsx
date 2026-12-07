@@ -2,7 +2,7 @@
 
 import { ProductRotationItem } from "@/lib/services/reporting-service";
 import { formatCurrency } from "@/lib/utils";
-import { TrendingUp, Flame, ArrowUpRight, BarChart2 } from "lucide-react";
+import { TrendingUp, Flame, BarChart2 } from "lucide-react";
 
 interface ProductRotationTableProps {
   rotationItems: ProductRotationItem[];
@@ -35,7 +35,7 @@ export function ProductRotationTable({ rotationItems }: ProductRotationTableProp
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden select-none">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-rose-100 text-rose-800 border border-rose-200 flex items-center justify-center">
@@ -65,36 +65,44 @@ export function ProductRotationTable({ rotationItems }: ProductRotationTableProp
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {rotationItems.map((item, idx) => (
-              <tr key={item.productId} className="hover:bg-slate-50 transition-colors">
-                <td className="py-2.5 px-3 text-center font-bold text-slate-500 font-mono">
-                  #{idx + 1}
-                </td>
-                <td className="py-2.5 px-4 font-bold text-slate-900">
-                  {item.productName}
-                </td>
-                <td className="py-2.5 px-3">
-                  <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold border border-slate-200 text-[11px]">
-                    {item.categoryName}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3 text-center font-mono font-black text-slate-900 text-sm">
-                  {item.unitsSold} unid.
-                </td>
-                <td className="py-2.5 px-3 text-right font-mono text-slate-700">
-                  {formatCurrency(item.unitPrice)}
-                </td>
-                <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
-                  {formatCurrency(item.totalRevenue)}
-                </td>
-                <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700">
-                  {formatCurrency(item.grossProfit)}
-                </td>
-                <td className="py-2.5 px-4 text-center">
-                  {getRotationBadge(item.rotationLevel)}
+            {rotationItems.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="py-10 px-4 text-center text-slate-500">
+                  No se registraron ventas completadas en el periodo seleccionado para calcular rotación.
                 </td>
               </tr>
-            ))}
+            ) : (
+              rotationItems.map((item, idx) => (
+                <tr key={item.productId} className="hover:bg-slate-50 transition-colors">
+                  <td className="py-2.5 px-3 text-center font-bold text-slate-500 font-mono">
+                    #{idx + 1}
+                  </td>
+                  <td className="py-2.5 px-4 font-bold text-slate-900">
+                    {item.productName}
+                  </td>
+                  <td className="py-2.5 px-3">
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold border border-slate-200 text-[11px]">
+                      {item.categoryName}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 text-center font-mono font-black text-slate-900 text-sm">
+                    {item.unitsSold} unid.
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-mono text-slate-700">
+                    {formatCurrency(item.unitPrice)}
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                    {formatCurrency(item.totalRevenue)}
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-mono font-black text-emerald-700">
+                    {formatCurrency(item.grossProfit)}
+                  </td>
+                  <td className="py-2.5 px-4 text-center">
+                    {getRotationBadge(item.rotationLevel)}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
