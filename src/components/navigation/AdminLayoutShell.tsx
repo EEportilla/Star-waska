@@ -48,6 +48,11 @@ const ROUTE_META: Record<string, { title: string; subtitle: string; section: str
     subtitle: "Control de personal operativo, roles y accesos activos del sistema",
     section: "Administración",
   },
+  "/configuracion": {
+    title: "Configuración del Negocio & Tarifas Delivery",
+    subtitle: "Identidad corporativa, ubicación GPS del local y cobertura por zonas",
+    section: "Administración",
+  },
 };
 
 export function AdminLayoutShell({

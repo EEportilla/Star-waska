@@ -8,6 +8,7 @@ export const PROTECTED_ROUTES: ReadonlyArray<{
   { prefix: '/inventario', roles: ['admin'] },
   { prefix: '/reportes', roles: ['admin'] },
   { prefix: '/usuarios', roles: ['admin'] },
+  { prefix: '/configuracion', roles: ['admin'] },
   { prefix: '/pos', roles: ['admin', 'cashier'] },
   { prefix: '/delivery', roles: ['admin', 'driver'] },
 ];
