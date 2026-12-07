@@ -25,6 +25,8 @@ interface ShopHeaderProps {
   onOpenCart: () => void;
   onOpenMatrix?: () => void;
   onOpenAuth?: () => void;
+  storeName?: string;
+  storeTagline?: string;
 }
 
 export function ShopHeader({
@@ -34,6 +36,8 @@ export function ShopHeader({
   onOpenCart,
   onOpenMatrix,
   onOpenAuth,
+  storeName = "StarWaska",
+  storeTagline = "Distribuidora de Bebidas & Insumos",
 }: ShopHeaderProps) {
   const [currentUser, setCurrentUser] = useState<{
     user: SupabaseUser;
@@ -99,13 +103,13 @@ export function ShopHeader({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-slate-900 text-base tracking-tight">StarWaska</span>
+                <span className="font-black text-slate-900 text-base tracking-tight">{storeName}</span>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
                   B2B Mayorista & Tienda
                 </span>
               </div>
               <span className="text-[11px] text-slate-500 block -mt-0.5 font-medium">
-                Distribuidora de Bebidas & Insumos
+                {storeTagline}
               </span>
             </div>
           </Link>
@@ -127,6 +131,16 @@ export function ShopHeader({
 
         {/* Actions */}
         <div className="flex items-center gap-2">
+          <Link
+            href="/rastreo"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
+            title="Rastrear estado de tu pedido en vivo"
+            aria-label="Rastrear Pedido"
+          >
+            <Truck className="w-4 h-4 text-purple-600" />
+            <span className="hidden sm:inline">Rastrear Pedido</span>
+          </Link>
+
           {onOpenMatrix && (
             <button
               type="button"

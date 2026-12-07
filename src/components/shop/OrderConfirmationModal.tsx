@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { DeliveryOrderResult } from "@/lib/services/delivery-service";
 import { formatPaymentMethodLabel } from "@/lib/services/reporting-service";
 import { formatCurrency } from "@/lib/utils";
@@ -11,6 +12,7 @@ import {
   Clock,
   Copy,
   Check,
+  Navigation,
 } from "lucide-react";
 
 interface OrderConfirmationModalProps {
@@ -204,6 +206,15 @@ export function OrderConfirmationModal({
 
         {/* Action Buttons */}
         <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col gap-2">
+          <Link
+            href={`/rastreo?code=${encodeURIComponent(order.order_number)}`}
+            onClick={onClose}
+            className="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
+          >
+            <Navigation className="w-4 h-4" />
+            <span>Rastrear mi Pedido en Vivo</span>
+          </Link>
+
           <button
             type="button"
             onClick={handleCopyCode}

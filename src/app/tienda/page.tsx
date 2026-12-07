@@ -1,15 +1,22 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { Product, Category, CartItem, PaymentMethod } from "@/types";
+import { Product, Category, CartItem, PaymentMethod, StoreSettings, DeliveryZone } from "@/types";
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from "@/lib/data/mock-data";
 import { getProducts, getCategories } from "@/lib/services/catalog-service";
 import { createOnlineDeliveryOrder, DeliveryOrderResult } from "@/lib/services/delivery-service";
 import { getCurrentUserProfile } from "@/lib/services/auth-service";
+import {
+  DEFAULT_STORE_SETTINGS,
+  DEFAULT_DELIVERY_ZONES,
+  getStoreSettings,
+  getDeliveryZones,
+} from "@/lib/services/settings-service";
 import { sanitizeInternalRedirectPath } from "@/lib/auth-routes";
 import {
   getProductUnitsInCart,
   getDistrictDeliveryFee,
+  calculateCartTotals,
   UNITS_PER_CASE,
 } from "@/lib/pricing";
 import { ShopHeader } from "@/components/shop/ShopHeader";
@@ -49,17 +56,29 @@ const ICON_MAP: Record<string, LucideIcon> = {
 export default function ShopPage() {
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+  const [deliveryZones, setDeliveryZones] = useState<DeliveryZone[]>(DEFAULT_DELIVERY_ZONES);
 
   useEffect(() => {
+    let isMounted = true;
     async function loadCatalog() {
-      const [fetchedProducts, fetchedCategories] = await Promise.all([
-        getProducts(),
-        getCategories(),
-      ]);
+      const [fetchedProducts, fetchedCategories, fetchedSettings, fetchedZones] =
+        await Promise.all([
+          getProducts(),
+          getCategories(),
+          getStoreSettings(),
+          getDeliveryZones({ includeInactive: false, allowFallback: true }),
+        ]);
+      if (!isMounted) return;
       setProducts(fetchedProducts);
       setCategories(fetchedCategories);
+      setStoreSettings(fetchedSettings);
+      setDeliveryZones(fetchedZones);
     }
     loadCatalog();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -121,11 +140,28 @@ export default function ShopPage() {
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const isSubmittingOrderRef = useRef(false);
+  const isMountedRef = useRef(true);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const triggerToast = (msg: string) => {
     setNotification(msg);
-    setTimeout(() => {
-      setNotification((curr) => (curr === msg ? null : curr));
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      if (isMountedRef.current) {
+        setNotification((curr) => (curr === msg ? null : curr));
+      }
+      toastTimerRef.current = null;
     }, 3000);
   };
 
@@ -288,11 +324,24 @@ export default function ShopPage() {
     setCheckoutError(null);
 
     try {
+      const matchedZone = deliveryZones.find(
+        (z) => z.name.trim().toLowerCase() === data.district.trim().toLowerCase()
+      );
+      const baseFee = matchedZone ? matchedZone.fee : getDistrictDeliveryFee(data.district);
+      const { subtotal } = calculateCartTotals(cartItems, baseFee);
+      const effectiveFee =
+        storeSettings.free_delivery_min_amount > 0 &&
+        subtotal >= storeSettings.free_delivery_min_amount
+          ? 0
+          : baseFee;
+
       const result = await createOnlineDeliveryOrder({
         ...data,
         items: cartItems,
-        deliveryFee: getDistrictDeliveryFee(data.district),
+        deliveryFee: effectiveFee,
       });
+
+      if (!isMountedRef.current) return;
 
       if (!result.success) {
         const errMsg = result.error || "No se pudo registrar el pedido. Verifica el stock disponible.";
@@ -308,10 +357,13 @@ export default function ShopPage() {
 
       // Refrescar stock actualizado tras transacción confirmada
       const refreshedProducts = await getProducts();
+      if (!isMountedRef.current) return;
       setProducts(refreshedProducts);
     } finally {
       isSubmittingOrderRef.current = false;
-      setIsSubmittingOrder(false);
+      if (isMountedRef.current) {
+        setIsSubmittingOrder(false);
+      }
     }
   };
 
@@ -341,6 +393,8 @@ export default function ShopPage() {
         onOpenCart={() => setIsCartOpen(true)}
         onOpenMatrix={() => setIsMatrixOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
+        storeName={storeSettings.business_name}
+        storeTagline={storeSettings.business_tagline}
       />
 
       {/* Main Container */}
@@ -412,7 +466,7 @@ export default function ShopPage() {
       <CartDrawer
         isOpen={isCartOpen}
         items={cartItems}
-        deliveryFee={5.0}
+        deliveryFee={deliveryZones[0]?.fee ?? 5.0}
         onClose={() => setIsCartOpen(false)}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
@@ -423,7 +477,9 @@ export default function ShopPage() {
       <CheckoutModal
         isOpen={isCheckoutOpen}
         items={cartItems}
-        deliveryFee={5.0}
+        deliveryFee={deliveryZones[0]?.fee ?? 5.0}
+        deliveryZones={deliveryZones}
+        freeDeliveryMinAmount={storeSettings.free_delivery_min_amount}
         isSubmitting={isSubmittingOrder}
         submitError={checkoutError}
         onClose={() => {

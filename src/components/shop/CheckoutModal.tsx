@@ -1,12 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CartItem, PaymentMethod } from "@/types";
+import dynamic from "next/dynamic";
+import { CartItem, DeliveryZone, PaymentMethod } from "@/types";
 import { formatCurrency } from "@/lib/utils";
-import {
-  HUANCAYO_DISTRICTS,
-  calculateCartTotals,
-} from "@/lib/pricing";
+import { calculateCartTotals } from "@/lib/pricing";
+import { DEFAULT_DELIVERY_ZONES } from "@/lib/services/settings-service";
+
+const LocationPickerMap = dynamic(() => import("@/components/maps/LocationPickerMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-52 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-xs text-slate-500">
+      Cargando mapa de entrega...
+    </div>
+  ),
+});
 import { 
   X, 
   MapPin, 
@@ -30,6 +38,8 @@ interface CheckoutModalProps {
   isOpen: boolean;
   items: CartItem[];
   deliveryFee: number;
+  deliveryZones?: DeliveryZone[];
+  freeDeliveryMinAmount?: number;
   isSubmitting?: boolean;
   submitError?: string | null;
   onClose: () => void;
@@ -53,15 +63,19 @@ export function CheckoutModal({
   isOpen,
   items,
   deliveryFee,
+  deliveryZones = DEFAULT_DELIVERY_ZONES,
+  freeDeliveryMinAmount = 0,
   isSubmitting = false,
   submitError = null,
   onClose,
   onConfirmOrder,
 }: CheckoutModalProps) {
+  const activeZones = deliveryZones.length > 0 ? deliveryZones : DEFAULT_DELIVERY_ZONES;
+
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [district, setDistrict] = useState("Huancayo Centro");
+  const [district, setDistrict] = useState(activeZones[0]?.name || "Huancayo Centro");
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [amountToPayWith, setAmountToPayWith] = useState<string>("");
@@ -74,20 +88,31 @@ export function CheckoutModal({
   const [businessCategory, setBusinessCategory] = useState("Licorería / Bar");
 
   const [coords, setCoords] = useState<{ lat: number; lng: number }>({
-    lat: -12.0683,
-    lng: -75.2104,
+    lat: activeZones[0]?.center_lat ?? -12.0683,
+    lng: activeZones[0]?.center_lng ?? -75.2104,
   });
   const [gpsActive, setGpsActive] = useState(false);
+  const [showMapPicker, setShowMapPicker] = useState(false);
 
-  const selectedDistrictObj = HUANCAYO_DISTRICTS.find((d) => d.name === district);
-  const activeDeliveryFee = selectedDistrictObj ? selectedDistrictObj.fee : deliveryFee;
+  const selectedZone = activeZones.find((z) => z.name === district) || activeZones[0];
+  const baseZoneFee = selectedZone ? selectedZone.fee : deliveryFee;
+  const { subtotal: previewSubtotal } = calculateCartTotals(items, baseZoneFee);
+  const qualifiesFreeDelivery =
+    freeDeliveryMinAmount > 0 && previewSubtotal >= freeDeliveryMinAmount;
+  const activeDeliveryFee = qualifiesFreeDelivery ? 0 : baseZoneFee;
   const { subtotal, total } = calculateCartTotals(items, activeDeliveryFee);
 
   useEffect(() => {
-    if (!gpsActive && selectedDistrictObj) {
-      setCoords({ lat: selectedDistrictObj.lat, lng: selectedDistrictObj.lng });
+    if (activeZones.length > 0 && !activeZones.some((z) => z.name === district)) {
+      setDistrict(activeZones[0].name);
     }
-  }, [gpsActive, selectedDistrictObj]);
+  }, [activeZones, district]);
+
+  useEffect(() => {
+    if (!gpsActive && selectedZone) {
+      setCoords({ lat: selectedZone.center_lat, lng: selectedZone.center_lng });
+    }
+  }, [gpsActive, selectedZone]);
 
   useEffect(() => {
     if (isOpen) {
@@ -119,8 +144,8 @@ export function CheckoutModal({
           });
         },
         () => {
-          if (selectedDistrictObj) {
-            setCoords({ lat: selectedDistrictObj.lat, lng: selectedDistrictObj.lng });
+          if (selectedZone) {
+            setCoords({ lat: selectedZone.center_lat, lng: selectedZone.center_lng });
           }
         }
       );
@@ -147,6 +172,13 @@ export function CheckoutModal({
         setValidationError("Ingresa la Razón Social para emitir factura B2B.");
         return;
       }
+    }
+
+    if (selectedZone && selectedZone.min_order_amount > 0 && subtotal < selectedZone.min_order_amount) {
+      setValidationError(
+        `El monto mínimo de compra para ${selectedZone.name} es ${formatCurrency(selectedZone.min_order_amount)}.`
+      );
+      return;
     }
 
     if (paymentMethod === "cash" && numericPayWith < total) {
@@ -188,7 +220,9 @@ export function CheckoutModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Cerrar modal de checkout"
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
           >
             <X className="w-4 h-4" />
@@ -307,15 +341,40 @@ export function CheckoutModal({
                 <span>2. Dirección del Local / Despacho</span>
               </h3>
 
-              <button
-                type="button"
-                onClick={handleDetectGPS}
-                className="text-[11px] font-bold text-blue-700 hover:text-blue-800 flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200"
-              >
-                <Navigation className="w-3 h-3" />
-                <span>{gpsActive ? "GPS Fijado" : "Detectar GPS"}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowMapPicker((prev) => !prev)}
+                  className="text-[11px] font-bold text-amber-800 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 border border-amber-200"
+                >
+                  <MapPin className="w-3 h-3" />
+                  <span>{showMapPicker ? "Ocultar Mapa" : "Fijar en Mapa"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDetectGPS}
+                  className="text-[11px] font-bold text-blue-700 hover:text-blue-800 flex items-center gap-1 px-2.5 py-1 rounded bg-blue-50 border border-blue-200"
+                >
+                  <Navigation className="w-3 h-3" />
+                  <span>{gpsActive ? "GPS Fijado" : "Detectar GPS"}</span>
+                </button>
+              </div>
             </div>
+
+            {showMapPicker && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <LocationPickerMap
+                  lat={coords.lat}
+                  lng={coords.lng}
+                  label="Punto de entrega"
+                  heightClassName="h-52"
+                  onChange={(next) => {
+                    setGpsActive(true);
+                    setCoords(next);
+                  }}
+                />
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
@@ -325,12 +384,21 @@ export function CheckoutModal({
                   onChange={(e) => setDistrict(e.target.value)}
                   className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 >
-                  {HUANCAYO_DISTRICTS.map((d) => (
-                    <option key={d.name} value={d.name}>
-                      {d.name} (Flete: {formatCurrency(d.fee)})
+                  {activeZones.map((z) => (
+                    <option key={z.id} value={z.name}>
+                      {z.name} (Flete: {formatCurrency(z.fee)} · ~{z.estimated_minutes} min)
                     </option>
                   ))}
                 </select>
+                {qualifiesFreeDelivery ? (
+                  <p className="text-[11px] font-bold text-emerald-700">
+                    ¡Envío GRATIS aplicado por compra desde {formatCurrency(freeDeliveryMinAmount)}!
+                  </p>
+                ) : selectedZone && selectedZone.min_order_amount > 0 ? (
+                  <p className="text-[11px] text-slate-500">
+                    Pedido mínimo para esta zona: <strong className="font-mono">{formatCurrency(selectedZone.min_order_amount)}</strong>
+                  </p>
+                ) : null}
               </div>
 
               <div className="space-y-1">
@@ -371,7 +439,7 @@ export function CheckoutModal({
                 onClick={() => setPaymentMethod("cash")}
                 className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   paymentMethod === "cash"
-                    ? "bg-amber-600 text-white border-amber-600 font-bold shadow-xs"
+                    ? "bg-amber-600 text-white border-amber-600 font-bold shadow-sm"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
               >
@@ -384,7 +452,7 @@ export function CheckoutModal({
                 onClick={() => setPaymentMethod("yape")}
                 className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   paymentMethod === "yape"
-                    ? "bg-purple-600 text-white border-purple-600 font-bold shadow-xs"
+                    ? "bg-purple-600 text-white border-purple-600 font-bold shadow-sm"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
               >
@@ -397,7 +465,7 @@ export function CheckoutModal({
                 onClick={() => setPaymentMethod("card")}
                 className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   paymentMethod === "card"
-                    ? "bg-blue-600 text-white border-blue-600 font-bold shadow-xs"
+                    ? "bg-blue-600 text-white border-blue-600 font-bold shadow-sm"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
               >
@@ -410,7 +478,7 @@ export function CheckoutModal({
                 onClick={() => setPaymentMethod("bank_transfer")}
                 className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   paymentMethod === "bank_transfer"
-                    ? "bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs"
+                    ? "bg-emerald-600 text-white border-emerald-600 font-bold shadow-sm"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
               >
