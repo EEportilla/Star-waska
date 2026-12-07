@@ -12,7 +12,7 @@ import {
   XCircle,
   Package
 } from "lucide-react";
-import Image from "next/image";
+import { ProductImage } from "@/components/ui/ProductImage";
 
 interface ProductTableProps {
   products: Product[];
@@ -114,19 +114,12 @@ export function ProductTable({
                     <td className="py-2.5 px-4">
                       <div className="flex items-center gap-3">
                         <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex-shrink-0">
-                          {p.image_url ? (
-                            <Image
-                              src={p.image_url}
-                              alt={p.name}
-                              fill
-                              sizes="40px"
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-slate-400 text-[10px]">
-                              Bebida
-                            </div>
-                          )}
+                          <ProductImage
+                            src={p.image_url}
+                            alt={p.name}
+                            sizes="40px"
+                            className="object-cover"
+                          />
                         </div>
                         <div>
                           <span className="font-bold text-slate-900 block text-xs sm:text-sm">

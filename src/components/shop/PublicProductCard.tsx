@@ -2,8 +2,8 @@
 
 import { Product } from "@/types";
 import { formatCurrency } from "@/lib/utils";
-import { Plus, Package, Sparkles, Building2 } from "lucide-react";
-import Image from "next/image";
+import { Plus, Package } from "lucide-react";
+import { ProductImage } from "@/components/ui/ProductImage";
 
 interface PublicProductCardProps {
   product: Product;
@@ -34,19 +34,12 @@ export function PublicProductCard({
           </span>
         )}
 
-        {product.image_url ? (
-          <Image
-            src={product.image_url}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-slate-400">
-            <Sparkles className="w-8 h-8 text-slate-300" />
-          </div>
-        )}
+        <ProductImage
+          src={product.image_url}
+          alt={product.name}
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+          className="object-cover group-hover:scale-105 transition-transform duration-300"
+        />
       </div>
 
       {/* Content Info */}
