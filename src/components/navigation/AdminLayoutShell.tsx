@@ -93,36 +93,36 @@ export function AdminLayoutShell({
         }`}
       >
         {/* Top Header / App Bar Limpio y Minimalista */}
-        <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 shadow-sm">
+        <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shadow-sm">
           {/* Left: Mobile hamburger & Clean Title */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setIsMobileOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+              className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex-shrink-0"
               aria-label="Abrir Menú"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex items-center gap-2 text-sm min-w-0 flex-1">
               <Link
                 href={homeHref}
-                className="text-slate-500 hover:text-amber-600 font-semibold transition-colors flex items-center gap-1"
+                className="hidden sm:inline-flex text-slate-500 hover:text-amber-600 font-semibold transition-colors items-center gap-1 flex-shrink-0"
                 title={homeTitle}
               >
                 <span>StarWaska</span>
               </Link>
-              <span className="text-slate-400">/</span>
-              <h2 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
+              <span className="hidden sm:inline text-slate-400 flex-shrink-0">/</span>
+              <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
                 {currentMeta.title}
               </h2>
             </div>
           </div>
         </header>
 
-        {/* Dynamic Page Content */}
-        <main className="flex-1 flex flex-col p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        {/* Dynamic Page Content (Aprovechamiento amplio de pantalla B2B) */}
+        <main className="flex-1 flex flex-col px-4 sm:px-6 lg:px-8 py-5 sm:py-6 max-w-[1800px] w-full mx-auto">
           {children}
         </main>
       </div>
