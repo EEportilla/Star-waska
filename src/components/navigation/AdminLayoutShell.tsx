@@ -1,23 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  Menu, 
-  Clock, 
-  Database, 
-  Store, 
-  Boxes, 
-  Truck, 
-  BarChart3, 
-  ShoppingBag, 
-  ExternalLink,
-  ChevronRight,
-  ShieldCheck,
-  CheckCircle2,
-  Bell
-} from "lucide-react";
+import { Menu } from "lucide-react";
+import { UserRole } from "@/types";
+import { ROLE_REDIRECTS } from "@/lib/services/auth-service";
 import { AppSidebar } from "./AppSidebar";
 
 interface AdminLayoutShellProps {
@@ -26,89 +14,76 @@ interface AdminLayoutShellProps {
   activeSubtitle?: string;
   criticalStockCount?: number;
   activeDeliveriesCount?: number;
-  hideSidebarOnMount?: boolean; // Útil para modo táctil POS
+  hideSidebarOnMount?: boolean;
 }
+
+const ROUTE_META: Record<string, { title: string; subtitle: string; section: string }> = {
+  "/admin": {
+    title: "Dashboard Ejecutivo & Centro de Control",
+    subtitle: "Consolidación en vivo de transacciones, stock e indicadores clave",
+    section: "Gerencia",
+  },
+  "/pos": {
+    title: "Punto de Venta (POS Mostrador)",
+    subtitle: "Ventas rápidas, cálculo de vueltos y emisión de tickets térmicos",
+    section: "Caja Mostrador",
+  },
+  "/inventario": {
+    title: "Inventario Centralizado & Kardex Valorizado",
+    subtitle: "Gestión de existencias físicas, alertas mínimas y movimientos atómicos",
+    section: "Almacén",
+  },
+  "/delivery": {
+    title: "Logística de Despachos & Monitoreo GPS",
+    subtitle: "Control de envíos en 4 estados y asignación de motorizados en ruta",
+    section: "Distribución",
+  },
+  "/reportes": {
+    title: "Facturación, Corte de Caja & Auditoría",
+    subtitle: "Arqueo por turno, rotación comercial y reposición de compras",
+    section: "Administración",
+  },
+  "/usuarios": {
+    title: "Gestión de Usuarios & Roles RBAC",
+    subtitle: "Control de personal operativo, roles y accesos activos del sistema",
+    section: "Administración",
+  },
+};
 
 export function AdminLayoutShell({
   children,
   activeTitle,
   activeSubtitle,
-  criticalStockCount = 2,
-  activeDeliveriesCount = 2,
+  criticalStockCount = 0,
+  activeDeliveriesCount = 0,
   hideSidebarOnMount = false,
 }: AdminLayoutShellProps) {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(hideSidebarOnMount);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [currentTime, setCurrentTime] = useState("");
+  const [userRole, setUserRole] = useState<UserRole | null>(null);
 
-  // Reloj sincronizado con America/Lima (UTC-5)
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const formatter = new Intl.DateTimeFormat("es-PE", {
-        timeZone: "America/Lima",
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      });
-      setCurrentTime(formatter.format(now));
-    };
+  const homeHref = userRole ? ROLE_REDIRECTS[userRole] || "/tienda" : "/tienda";
+  const homeTitle =
+    userRole === "admin" ? "Ir al Dashboard Gerencial" : "Ir al inicio de mi panel";
 
-    updateTime();
-    const interval = setInterval(updateTime, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Mapeo automático de títulos según la ruta
-  const routeMeta: Record<string, { title: string; subtitle: string; section: string }> = {
-    "/admin": {
-      title: "Dashboard Ejecutivo & Centro de Control",
-      subtitle: "Consolidación en vivo de transacciones, stock e indicadores clave",
-      section: "Gerencia",
-    },
-    "/pos": {
-      title: "Punto de Venta (POS Mostrador)",
-      subtitle: "Ventas rápidas, cálculo de vueltos y emisión de tickets térmicos",
-      section: "Caja Mostrador",
-    },
-    "/inventario": {
-      title: "Inventario Centralizado & Kardex Valorizado",
-      subtitle: "Gestión de existencias físicas, alertas mínimas y movimientos atómicos",
-      section: "Almacén",
-    },
-    "/delivery": {
-      title: "Logística de Despachos & Monitoreo GPS",
-      subtitle: "Control de envíos en 4 estados y asignación de motorizados en ruta",
-      section: "Distribución",
-    },
-    "/reportes": {
-      title: "Facturación, Corte de Caja & Auditoría",
-      subtitle: "Arqueo por turno, rotación comercial y reposición de compras",
-      section: "Administración",
-    },
-  };
-
-  const currentMeta = routeMeta[pathname] || {
+  const currentMeta = ROUTE_META[pathname] || {
     title: activeTitle || "Panel Administrativo",
     subtitle: activeSubtitle || "Sistema StarWaska B2B",
     section: "StarWaska",
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col antialiased">
-      {/* Persitent Sidebar */}
+    <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
+      {/* Persistent Sidebar */}
       <AppSidebar
         isCollapsed={isCollapsed}
-        onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
+        onToggleCollapse={() => setIsCollapsed((prev) => !prev)}
         isMobileOpen={isMobileOpen}
         onCloseMobile={() => setIsMobileOpen(false)}
         criticalStockCount={criticalStockCount}
         activeDeliveriesCount={activeDeliveriesCount}
+        onRoleResolved={setUserRole}
       />
 
       {/* Main Content Wrap */}
@@ -118,10 +93,11 @@ export function AdminLayoutShell({
         }`}
       >
         {/* Top Header / App Bar Limpio y Minimalista */}
-        <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 shadow-xs">
+        <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 shadow-sm">
           {/* Left: Mobile hamburger & Clean Title */}
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => setIsMobileOpen(true)}
               className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
               aria-label="Abrir Menú"
@@ -129,12 +105,11 @@ export function AdminLayoutShell({
               <Menu className="w-5 h-5" />
             </button>
 
-            {/* Breadcrumb interactivo con acceso a Dashboard */}
             <div className="flex items-center gap-2 text-xs">
               <Link
-                href="/admin"
+                href={homeHref}
                 className="text-slate-500 hover:text-amber-600 font-semibold transition-colors flex items-center gap-1"
-                title="Ir al Dashboard Gerencial"
+                title={homeTitle}
               >
                 <span>StarWaska</span>
               </Link>
