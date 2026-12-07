@@ -24,6 +24,10 @@
 .vscode/
 .idea/
 
+# Supabase CLI runtime temp files
+supabase/.branches/
+supabase/.temp/
+
 # Documentos universitarios, archivos de flujo de trabajo y tareas
 GEMINI.md
 docs/
