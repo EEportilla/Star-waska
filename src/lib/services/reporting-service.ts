@@ -72,7 +72,9 @@ export interface ProductRotationItem {
   unitPrice: number;
   totalRevenue: number;
   costPrice: number;
+  totalCost: number;
   grossProfit: number;
+  marginPercent: number;
   rotationLevel: "high" | "medium" | "low";
 }
 
@@ -560,9 +562,13 @@ export async function getProductRotationFromDb(
       const qty = Number(row.quantity ?? 0);
       const lineSubtotal = Number(row.subtotal ?? 0);
       const unitPrice = Number(productObj.price ?? row.unit_price ?? 0);
+      const rawCost = Number(productObj.cost_price);
       const costPrice =
-        productObj.cost_price !== null && productObj.cost_price !== undefined
-          ? Number(productObj.cost_price)
+        productObj.cost_price !== null &&
+        productObj.cost_price !== undefined &&
+        Number.isFinite(rawCost) &&
+        rawCost > 0
+          ? roundMoney(rawCost)
           : roundMoney(unitPrice * 0.75);
       const lineCost = roundMoney(qty * costPrice);
 
@@ -600,6 +606,12 @@ export async function getProductRotationFromDb(
         else if (ratio >= 0.25 || item.unitsSold >= 5) rotationLevel = "medium";
       }
 
+      const grossProfit = roundMoney(item.totalRevenue - item.totalCost);
+      const marginPercent =
+        item.totalRevenue > 0
+          ? roundMoney((grossProfit / item.totalRevenue) * 100)
+          : 0;
+
       return {
         productId: item.productId,
         productName: item.productName,
@@ -609,7 +621,9 @@ export async function getProductRotationFromDb(
         unitPrice: item.unitPrice,
         totalRevenue: item.totalRevenue,
         costPrice: item.costPrice,
-        grossProfit: roundMoney(item.totalRevenue - item.totalCost),
+        totalCost: item.totalCost,
+        grossProfit,
+        marginPercent,
         rotationLevel,
       };
     });
@@ -655,9 +669,13 @@ export function buildRestockSuggestionsFromProducts(
     // Redondear hacia arriba al múltiplo de caja (12 unidades)
     const suggestedBuyQty = Math.ceil(rawBuyQty / UNITS_PER_CASE) * UNITS_PER_CASE;
 
+    const rawUnitCost = Number(product.cost_price);
     const unitCost =
-      product.cost_price !== null && product.cost_price !== undefined
-        ? Number(product.cost_price)
+      product.cost_price !== null &&
+      product.cost_price !== undefined &&
+      Number.isFinite(rawUnitCost) &&
+      rawUnitCost > 0
+        ? roundMoney(rawUnitCost)
         : roundMoney(Number(product.price) * 0.75);
 
     suggestions.push({

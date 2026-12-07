@@ -22,7 +22,8 @@ enabled = true
 
 [db.seed]
 enabled = true
-sql_paths = ["./seed.sql", "./auth_users_seed.sql"]
+# demo_transactions_seed.sql aplica únicamente en local (supabase db reset); jamás se ejecuta en Producción
+sql_paths = ["./seed.sql", "./auth_users_seed.sql", "./demo_transactions_seed.sql"]
 
 [studio]
 enabled = true

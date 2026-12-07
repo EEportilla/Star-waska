@@ -44,7 +44,7 @@ export function ProductTable({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col select-none">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
       {/* Search & Category Filter Toolbar */}
       <div className="p-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
         <div className="relative flex-1 min-w-[240px] max-w-md">
@@ -149,9 +149,31 @@ export function ProductTable({
                       {formatCurrency(p.price)}
                     </td>
 
-                    {/* Cost Price */}
-                    <td className="py-2.5 px-3 text-right font-mono text-slate-500">
-                      {p.cost_price ? formatCurrency(p.cost_price) : "—"}
+                    {/* Cost Price & Unit Margin */}
+                    <td className="py-2.5 px-3 text-right font-mono">
+                      {p.cost_price !== undefined && p.cost_price !== null && p.cost_price > 0 ? (
+                        (() => {
+                          const unitProfit = p.price - p.cost_price;
+                          const marginPct = p.price > 0 ? (unitProfit / p.price) * 100 : 0;
+                          return (
+                            <div>
+                              <span className="text-slate-600 block">
+                                {formatCurrency(p.cost_price)}
+                              </span>
+                              <span
+                                className={`text-[10px] font-bold block ${
+                                  unitProfit >= 0 ? "text-emerald-700" : "text-rose-700"
+                                }`}
+                              >
+                                {unitProfit >= 0 ? "+" : ""}
+                                {formatCurrency(unitProfit)} ({marginPct.toFixed(1)}%)
+                              </span>
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
 
                     {/* Current Stock */}
