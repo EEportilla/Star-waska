@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Product, Category, CartItem, PaymentMethod, ReceiptType } from "@/types";
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from "@/lib/data/mock-data";
 import { getProducts, getCategories } from "@/lib/services/catalog-service";
@@ -10,23 +10,30 @@ import { ProductGrid } from "@/components/pos/ProductGrid";
 import { CartPanel } from "@/components/pos/CartPanel";
 import { PaymentModal } from "@/components/pos/PaymentModal";
 import { ReceiptModal } from "@/components/pos/ReceiptModal";
-import { processLocalSale, processSupabaseSale, SaleResult } from "@/lib/services/pos-service";
+import { processSupabaseSale, SaleResult } from "@/lib/services/pos-service";
+import { getCurrentUserProfile } from "@/lib/services/auth-service";
 import { AlertCircle } from "lucide-react";
-
-import { ArrowLeft } from "lucide-react";
 
 export default function POSPage() {
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [cashierName, setCashierName] = useState<string>("Cargando cajero...");
+  const [isProcessingSale, setIsProcessingSale] = useState<boolean>(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const isProcessingSaleRef = useRef<boolean>(false);
 
   useEffect(() => {
     async function loadCatalog() {
-      const [fetchedProducts, fetchedCategories] = await Promise.all([
+      const [fetchedProducts, fetchedCategories, userSession] = await Promise.all([
         getProducts(),
         getCategories(),
+        getCurrentUserProfile(),
       ]);
       setProducts(fetchedProducts);
       setCategories(fetchedCategories);
+      if (userSession.user) {
+        setCashierName(userSession.profile?.full_name || userSession.user.email?.split("@")[0] || "Cajero Mostrador");
+      }
     }
     loadCatalog();
   }, []);
@@ -133,32 +140,51 @@ export default function POSPage() {
     amountPaid: number,
     receiptType: ReceiptType
   ) => {
-    const saleResult = await processSupabaseSale({
-      cashierName: "Efraín Portilla (Cajero 01)",
-      customerName,
-      customerDoc,
-      items: cartItems,
-      paymentMethod,
-      amountPaid,
-      receiptType,
-    });
+    if (isProcessingSaleRef.current) return;
 
-    // Deduct stock in real-time
-    setProducts((prevProducts) =>
-      prevProducts.map((p) => {
-        const soldItem = cartItems.find((ci) => ci.product.id === p.id);
-        if (soldItem) {
-          return {
-            ...p,
-            current_stock: Math.max(0, p.current_stock - soldItem.quantity),
-          };
-        }
-        return p;
-      })
-    );
+    isProcessingSaleRef.current = true;
+    setIsProcessingSale(true);
+    setPaymentError(null);
 
-    setIsPaymentModalOpen(false);
-    setLastSaleResult(saleResult);
+    try {
+      const saleResult = await processSupabaseSale({
+        cashierName,
+        customerName,
+        customerDoc,
+        items: cartItems,
+        paymentMethod,
+        amountPaid,
+        receiptType,
+      });
+
+      if (!saleResult.success) {
+        const errMsg = saleResult.error || "No se pudo completar la venta.";
+        setPaymentError(errMsg);
+        triggerToast(`Error al cobrar: ${errMsg}`);
+        return;
+      }
+
+      // Deduct stock in real-time only after confirmed DB transaction
+      setProducts((prevProducts) =>
+        prevProducts.map((p) => {
+          const soldItem = cartItems.find((ci) => ci.product.id === p.id);
+          if (soldItem) {
+            return {
+              ...p,
+              current_stock: Math.max(0, p.current_stock - soldItem.quantity),
+            };
+          }
+          return p;
+        })
+      );
+
+      setIsPaymentModalOpen(false);
+      setPaymentError(null);
+      setLastSaleResult(saleResult);
+    } finally {
+      isProcessingSaleRef.current = false;
+      setIsProcessingSale(false);
+    }
   };
 
   // Reset for new sale
@@ -179,12 +205,16 @@ export default function POSPage() {
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onBarcodeScan={handleBarcodeScan}
+        cashierName={cashierName}
       />
 
       {/* Floating Notification */}
       {notification && (
-        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-40 bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <AlertCircle className="w-4 h-4 text-amber-400" />
+        <div
+          role="alert"
+          className="fixed top-14 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xl flex items-center gap-2"
+        >
+          <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
           <span>{notification}</span>
         </div>
       )}
@@ -221,7 +251,10 @@ export default function POSPage() {
           onUpdateQuantity={handleUpdateQuantity}
           onRemoveItem={handleRemoveItem}
           onClearCart={handleClearCart}
-          onOpenPaymentModal={() => setIsPaymentModalOpen(true)}
+          onOpenPaymentModal={() => {
+            setPaymentError(null);
+            setIsPaymentModalOpen(true);
+          }}
         />
       </div>
 
@@ -231,7 +264,13 @@ export default function POSPage() {
         total={totalCartAmount}
         customerName={customerName}
         customerDoc={customerDoc}
-        onClose={() => setIsPaymentModalOpen(false)}
+        isSubmitting={isProcessingSale}
+        submitError={paymentError}
+        onClose={() => {
+          if (isProcessingSale) return;
+          setPaymentError(null);
+          setIsPaymentModalOpen(false);
+        }}
         onConfirmPayment={handleConfirmPayment}
       />
 
