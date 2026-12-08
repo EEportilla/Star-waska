@@ -10,7 +10,8 @@ import {
   CreditCard, 
   Receipt, 
   CheckCircle2, 
-  QrCode
+  QrCode,
+  Loader2
 } from "lucide-react";
 
 interface PaymentModalProps {
@@ -18,12 +19,14 @@ interface PaymentModalProps {
   total: number;
   customerName: string;
   customerDoc: string;
+  isSubmitting?: boolean;
+  submitError?: string | null;
   onClose: () => void;
   onConfirmPayment: (
     method: PaymentMethod,
     amountPaid: number,
     receiptType: ReceiptType
-  ) => void;
+  ) => void | Promise<void>;
 }
 
 export function PaymentModal({
@@ -31,6 +34,8 @@ export function PaymentModal({
   total,
   customerName,
   customerDoc,
+  isSubmitting = false,
+  submitError = null,
   onClose,
   onConfirmPayment,
 }: PaymentModalProps) {
@@ -70,6 +75,8 @@ export function PaymentModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     if (method === "cash" && numericPaid < total) {
       setErrorMsg(`El monto ingresado (${formatCurrency(numericPaid)}) es menor al total (${formatCurrency(total)}).`);
       return;
@@ -79,8 +86,10 @@ export function PaymentModal({
     onConfirmPayment(method, finalPaid, receiptType);
   };
 
+  const activeError = submitError || errorMsg;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in select-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm select-none">
       <div className="w-full max-w-xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
         {/* Header */}
         <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -259,9 +268,12 @@ export function PaymentModal({
             </div>
           </div>
 
-          {errorMsg && (
-            <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-lg font-medium">
-              {errorMsg}
+          {activeError && (
+            <p
+              role="alert"
+              className="text-xs text-rose-700 bg-rose-50 border border-rose-200 p-2.5 rounded-lg font-medium"
+            >
+              {activeError}
             </p>
           )}
 
@@ -270,17 +282,27 @@ export function PaymentModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition-colors border border-slate-200"
+              disabled={isSubmitting}
+              className="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-bold text-xs sm:text-sm transition-colors border border-slate-200"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              disabled={isInsufficient}
+              disabled={isInsufficient || isSubmitting}
               className="flex-1 py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all"
             >
-              <CheckCircle2 className="w-4 h-4 font-bold" />
-              <span>Confirmar Venta</span>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Procesando...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4 font-bold" />
+                  <span>Confirmar Venta</span>
+                </>
+              )}
             </button>
           </div>
         </form>

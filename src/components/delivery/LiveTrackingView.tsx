@@ -1,22 +1,36 @@
 "use client";
 
-import { useState } from "react";
-import { Order, OrderStatus } from "@/types";
-import { formatCurrency, formatDatePeru } from "@/lib/utils";
-import { 
-  Clock, 
-  PackageCheck, 
-  Send, 
-  CheckCircle2, 
-  MapPin, 
-  Phone, 
-  Truck, 
-  Store, 
-  Navigation, 
+import { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { Order, OrderStatus, StoreSettings } from "@/types";
+import { DEFAULT_STORE_SETTINGS, getStoreSettings } from "@/lib/services/settings-service";
+import { updateDriverLocation } from "@/lib/services/delivery-service";
+import { formatCurrency } from "@/lib/utils";
+import {
+  Clock,
+  PackageCheck,
+  Send,
+  CheckCircle2,
+  Phone,
+  Truck,
+  Navigation,
   MessageCircle,
   Search,
-  AlertCircle
+  Radio,
+  Square,
 } from "lucide-react";
+
+const DeliveryTrackingMap = dynamic(
+  () => import("@/components/maps/DeliveryTrackingMap"),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-72 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-xs text-slate-500">
+        Cargando mapa real OpenStreetMap...
+      </div>
+    ),
+  }
+);
 
 interface LiveTrackingViewProps {
   orders: Order[];
@@ -31,6 +45,51 @@ export function LiveTrackingView({
 }: LiveTrackingViewProps) {
   const [searchCode, setSearchCode] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+  const [isSharingGps, setIsSharingGps] = useState(false);
+  const [gpsStatusMsg, setGpsStatusMsg] = useState<string | null>(null);
+  const [liveDriverCoords, setLiveDriverCoords] = useState<{
+    orderId: string;
+    lat: number;
+    lng: number;
+    updatedAt: string;
+  } | null>(null);
+
+  const watchIdRef = useRef<number | null>(null);
+  const watchSessionRef = useRef<number>(0);
+  const lastSentAtRef = useRef<number>(0);
+  const isMountedRef = useRef(true);
+
+  const stopGpsWatch = () => {
+    watchSessionRef.current += 1;
+    if (
+      watchIdRef.current !== null &&
+      typeof navigator !== "undefined" &&
+      navigator.geolocation
+    ) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setIsSharingGps(false);
+  };
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    getStoreSettings().then((cfg) => {
+      if (isMountedRef.current) setStoreSettings(cfg);
+    });
+    return () => {
+      isMountedRef.current = false;
+      if (
+        watchIdRef.current !== null &&
+        typeof navigator !== "undefined" &&
+        navigator.geolocation
+      ) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+    };
+  }, []);
 
   const handleSearchOrder = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,6 +108,14 @@ export function LiveTrackingView({
   };
 
   const activeOrder = currentOrder || orders[0];
+  const activeOrderId = activeOrder?.id || null;
+  const activeOrderStatus = activeOrder?.status || null;
+
+  useEffect(() => {
+    // Detener watch si cambia el pedido o deja de estar en ruta
+    stopGpsWatch();
+    setGpsStatusMsg(null);
+  }, [activeOrderId, activeOrderStatus]);
 
   if (!activeOrder) {
     return (
@@ -62,11 +129,79 @@ export function LiveTrackingView({
 
   const delivery = activeOrder.delivery;
 
+  const handleToggleGpsSharing = () => {
+    if (isSharingGps) {
+      stopGpsWatch();
+      setGpsStatusMsg("Transmisión GPS detenida.");
+      return;
+    }
+
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsStatusMsg("Tu navegador no soporta geolocalización GPS.");
+      return;
+    }
+
+    const targetOrderId = activeOrder.id;
+    const sessionId = ++watchSessionRef.current;
+    lastSentAtRef.current = 0;
+    setIsSharingGps(true);
+    setGpsStatusMsg("Obteniendo señal GPS...");
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      async (pos) => {
+        if (!isMountedRef.current || watchSessionRef.current !== sessionId) return;
+        const now = Date.now();
+        // Throttle de 10 segundos para ahorrar batería y peticiones
+        if (now - lastSentAtRef.current < 10000) return;
+        lastSentAtRef.current = now;
+
+        const lat = Math.round(pos.coords.latitude * 1000000) / 1000000;
+        const lng = Math.round(pos.coords.longitude * 1000000) / 1000000;
+
+        const res = await updateDriverLocation(targetOrderId, lat, lng);
+        if (!isMountedRef.current || watchSessionRef.current !== sessionId) return;
+
+        if (!res.success) {
+          setGpsStatusMsg(res.error || "No se pudo enviar ubicación GPS.");
+          stopGpsWatch();
+          return;
+        }
+
+        setLiveDriverCoords({
+          orderId: targetOrderId,
+          lat: res.driverLat ?? lat,
+          lng: res.driverLng ?? lng,
+          updatedAt: res.updatedAt || new Date().toISOString(),
+        });
+        setGpsStatusMsg("GPS en vivo transmitiendo correctamente.");
+      },
+      () => {
+        if (!isMountedRef.current || watchSessionRef.current !== sessionId) return;
+        setGpsStatusMsg("Permiso de ubicación denegado o señal GPS no disponible.");
+        stopGpsWatch();
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
+    );
+  };
+
+  const effectiveDriverLat =
+    liveDriverCoords?.orderId === activeOrder.id
+      ? liveDriverCoords.lat
+      : delivery?.driver_lat ?? null;
+  const effectiveDriverLng =
+    liveDriverCoords?.orderId === activeOrder.id
+      ? liveDriverCoords.lng
+      : delivery?.driver_lng ?? null;
+  const effectiveDriverUpdatedAt =
+    liveDriverCoords?.orderId === activeOrder.id
+      ? liveDriverCoords.updatedAt
+      : delivery?.driver_location_updated_at ?? null;
+
   const steps: { status: OrderStatus; title: string; desc: string; icon: React.ElementType }[] = [
     {
       status: "pending",
       title: "1. Orden Recibida",
-      desc: "Registrada en el sistema de StarWaska",
+      desc: `Registrada en el sistema de ${storeSettings.business_name}`,
       icon: Clock,
     },
     {
@@ -95,16 +230,17 @@ export function LiveTrackingView({
       case "preparing": return 1;
       case "in_transit": return 2;
       case "delivered": return 3;
-      default: return 0;
+      case "cancelled": return -1;
+      default: return -1;
     }
   };
 
   const currentStepIndex = getStepIndex(activeOrder.status);
 
   return (
-    <div className="space-y-6 select-none">
+    <div className="space-y-6">
       {/* Search Tracker Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <form onSubmit={handleSearchOrder} className="flex items-center gap-2 flex-1 max-w-md">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -115,13 +251,13 @@ export function LiveTrackingView({
                 setSearchCode(e.target.value);
                 setErrorMsg("");
               }}
-              placeholder="Ingresa tu código (ej: ORD-20260912-1042)..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
+              placeholder="Ingresa el código de orden (ej: ORD-...)..."
+              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono"
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors shadow-xs"
+            className="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors shadow-sm"
           >
             Buscar
           </button>
@@ -167,13 +303,27 @@ export function LiveTrackingView({
               </h2>
             </div>
 
-            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase bg-purple-50 text-purple-700 border border-purple-200">
+            <span
+              className={`px-3 py-1 rounded-full text-xs font-bold uppercase border ${
+                activeOrder.status === "cancelled"
+                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                  : activeOrder.status === "delivered"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : activeOrder.status === "preparing"
+                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                  : activeOrder.status === "pending"
+                  ? "bg-amber-50 text-amber-800 border-amber-200"
+                  : "bg-purple-50 text-purple-700 border-purple-200"
+              }`}
+            >
               {activeOrder.status === "in_transit"
                 ? "Motorizado en Ruta"
                 : activeOrder.status === "preparing"
                 ? "En Preparación"
                 : activeOrder.status === "delivered"
                 ? "Entregado"
+                : activeOrder.status === "cancelled"
+                ? "Cancelado"
                 : "Pendiente"}
             </span>
           </div>
@@ -189,7 +339,7 @@ export function LiveTrackingView({
                 <div key={step.status} className="relative flex items-start gap-4 group">
                   {/* Step Pin Circle */}
                   <div
-                    className={`absolute -left-6 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-xs ${
+                    className={`absolute -left-6 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all shadow-sm ${
                       isCurrent
                         ? "bg-purple-600 text-white ring-4 ring-purple-100 scale-110"
                         : isPassed
@@ -224,95 +374,118 @@ export function LiveTrackingView({
           </div>
 
           {/* Driver Card (if assigned) */}
-          {delivery?.driver && (
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-sm border border-purple-200">
-                    <Truck className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                      Repartidor Asignado
-                    </span>
-                    <h4 className="font-bold text-slate-900 text-sm">
-                      {delivery.driver.full_name}
-                    </h4>
-                    <span className="text-xs text-slate-500">
-                      Moto • Placa: <strong>{delivery.driver.phone ? "W1-4589" : "W1-0000"}</strong>
-                    </span>
-                  </div>
-                </div>
+          {delivery?.driver && (() => {
+            const rawDigits = (delivery.driver.phone || "").replace(/\D/g, "");
+            const hasValidPhone = rawDigits.length >= 9;
+            const waNumber = hasValidPhone
+              ? rawDigits.startsWith("51") && rawDigits.length >= 11
+                ? rawDigits
+                : `51${rawDigits}`
+              : null;
 
-                <div className="flex items-center gap-2">
-                  <a
-                    href={`tel:${delivery.driver.phone || "954321987"}`}
-                    className="p-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors shadow-2xs"
-                    title="Llamar al motorizado"
-                  >
-                    <Phone className="w-4 h-4 text-blue-600" />
-                  </a>
-                  <a
-                    href={`https://wa.me/51954321987?text=Hola%20${encodeURIComponent(delivery.driver.full_name)}%2C%20consulto%20por%20mi%20pedido%20${activeOrder.order_number}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shadow-2xs"
-                    title="Enviar WhatsApp"
-                  >
-                    <MessageCircle className="w-4 h-4 text-emerald-600" />
-                  </a>
+            return (
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-800 flex items-center justify-center font-bold text-sm border border-purple-200 flex-shrink-0">
+                      <Truck className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 block">
+                        Repartidor Asignado
+                      </span>
+                      <h4 className="font-bold text-slate-900 text-sm truncate">
+                        {delivery.driver.full_name}
+                      </h4>
+                      <span className="text-xs text-slate-500 font-mono block">
+                        {delivery.driver.phone || "Sin teléfono registrado"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {hasValidPhone && waNumber && (
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <a
+                        href={`tel:${rawDigits}`}
+                        className="p-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors shadow-sm"
+                        title="Llamar al motorizado"
+                      >
+                        <Phone className="w-4 h-4 text-blue-600" />
+                      </a>
+                      <a
+                        href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
+                          `Hola ${delivery.driver.full_name}, consulto por el pedido ${activeOrder.order_number}`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shadow-sm"
+                        title="Enviar WhatsApp"
+                      >
+                        <MessageCircle className="w-4 h-4 text-emerald-600" />
+                      </a>
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
-        {/* Right: Map Simulation & Destination Details */}
+        {/* Right: Real OpenStreetMap & Live Driver GPS */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Simulated Map */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div className="p-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div className="p-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-                <Navigation className="w-4 h-4 text-purple-600 animate-spin" />
-                <span>Monitoreo GPS en Vivo</span>
+                <Navigation className="w-4 h-4 text-purple-600" />
+                <span>Mapa GPS en Vivo (OpenStreetMap)</span>
               </div>
-              <span className="text-[11px] font-mono text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                GPS Activo
-              </span>
+
+              {activeOrder.status === "in_transit" && (
+                <button
+                  type="button"
+                  onClick={handleToggleGpsSharing}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border shadow-sm transition-colors ${
+                    isSharingGps
+                      ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
+                      : "bg-purple-600 hover:bg-purple-700 text-white border-purple-600"
+                  }`}
+                >
+                  {isSharingGps ? (
+                    <>
+                      <Square className="w-3 h-3 fill-current" />
+                      <span>Detener GPS</span>
+                    </>
+                  ) : (
+                    <>
+                      <Radio className="w-3.5 h-3.5" />
+                      <span>Compartir mi GPS</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
 
-            {/* Map Canvas Simulator */}
-            <div className="relative h-64 bg-slate-100 p-4 flex flex-col justify-between overflow-hidden">
-              {/* Grid map pattern */}
-              <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#475569_1px,transparent_1px)] [background-size:16px_16px]" />
+            <div className="p-4 space-y-3">
+              {gpsStatusMsg && (
+                <p className="text-xs font-semibold text-purple-800 bg-purple-50 border border-purple-200 rounded-lg px-3 py-1.5">
+                  {gpsStatusMsg}
+                </p>
+              )}
 
-              {/* Origin Marker */}
-              <div className="relative z-10 flex items-center gap-2 bg-white/95 p-2 rounded-lg border border-slate-200 shadow-sm w-fit">
-                <Store className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                <div className="text-[11px] leading-tight">
-                  <span className="font-bold text-slate-900 block">Tienda StarWaska</span>
-                  <span className="text-slate-500">Av. San Carlos 1980</span>
-                </div>
-              </div>
-
-              {/* Simulated Moving Bike */}
-              <div className="relative z-10 self-center flex items-center gap-2 bg-purple-600 text-white px-3 py-1.5 rounded-full shadow-lg text-xs font-bold animate-bounce">
-                <Truck className="w-3.5 h-3.5" />
-                <span>{activeOrder.status === "delivered" ? "Entregado en Destino" : "En trayecto (~12 min)"}</span>
-              </div>
-
-              {/* Destination Marker */}
-              <div className="relative z-10 self-end flex items-center gap-2 bg-white/95 p-2 rounded-lg border border-slate-200 shadow-sm w-fit">
-                <MapPin className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                <div className="text-[11px] leading-tight text-right">
-                  <span className="font-bold text-slate-900 block">
-                    {delivery?.recipient_name || "Destino"}
-                  </span>
-                  <span className="text-slate-500 truncate max-w-[150px] block">
-                    {delivery?.delivery_address}
-                  </span>
-                </div>
-              </div>
+              <DeliveryTrackingMap
+                storeLat={storeSettings.store_lat}
+                storeLng={storeSettings.store_lng}
+                storeName={storeSettings.business_name}
+                destinationLat={delivery?.latitude ?? null}
+                destinationLng={delivery?.longitude ?? null}
+                destinationLabel={delivery?.delivery_address || "Destino"}
+                driverLat={effectiveDriverLat}
+                driverLng={effectiveDriverLng}
+                driverName={delivery?.driver?.full_name || null}
+                driverUpdatedAt={effectiveDriverUpdatedAt}
+                status={activeOrder.status}
+                heightClassName="h-72"
+              />
             </div>
 
             {/* Order Items Snapshot */}

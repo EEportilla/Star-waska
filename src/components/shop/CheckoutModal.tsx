@@ -1,8 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { CartItem, PaymentMethod } from "@/types";
+import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
+import { CartItem, DeliveryZone, PaymentMethod } from "@/types";
 import { formatCurrency } from "@/lib/utils";
+import { calculateCartTotals } from "@/lib/pricing";
+import { DEFAULT_DELIVERY_ZONES } from "@/lib/services/settings-service";
+
+const LocationPickerMap = dynamic(() => import("@/components/maps/LocationPickerMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-52 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center text-xs text-slate-500">
+      Cargando mapa de entrega...
+    </div>
+  ),
+});
 import { 
   X, 
   MapPin, 
@@ -17,13 +29,19 @@ import {
   Building2,
   ReceiptText,
   Clock,
-  Landmark
+  Landmark,
+  AlertCircle,
+  Loader2
 } from "lucide-react";
 
 interface CheckoutModalProps {
   isOpen: boolean;
   items: CartItem[];
   deliveryFee: number;
+  deliveryZones?: DeliveryZone[];
+  freeDeliveryMinAmount?: number;
+  isSubmitting?: boolean;
+  submitError?: string | null;
   onClose: () => void;
   onConfirmOrder: (data: {
     recipientName: string;
@@ -38,31 +56,30 @@ interface CheckoutModalProps {
     isCorporate?: boolean;
     companyRuc?: string;
     companyName?: string;
-  }) => void;
+  }) => void | Promise<void>;
 }
-
-const HUANCAYO_DISTRICTS = [
-  { name: "Huancayo Centro", fee: 5.0, lat: -12.0683, lng: -75.2104 },
-  { name: "El Tambo", fee: 6.0, lat: -12.0532, lng: -75.2215 },
-  { name: "Chilca", fee: 6.0, lat: -12.0825, lng: -75.2048 },
-  { name: "Pilcomayo", fee: 8.0, lat: -12.0450, lng: -75.2530 },
-  { name: "San Jerónimo de Tunán", fee: 10.0, lat: -11.9560, lng: -75.2850 },
-];
 
 export function CheckoutModal({
   isOpen,
   items,
   deliveryFee,
+  deliveryZones = DEFAULT_DELIVERY_ZONES,
+  freeDeliveryMinAmount = 0,
+  isSubmitting = false,
+  submitError = null,
   onClose,
   onConfirmOrder,
 }: CheckoutModalProps) {
+  const activeZones = deliveryZones.length > 0 ? deliveryZones : DEFAULT_DELIVERY_ZONES;
+
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [district, setDistrict] = useState("Huancayo Centro");
+  const [district, setDistrict] = useState(activeZones[0]?.name || "Huancayo Centro");
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
-  const [amountToPayWith, setAmountToPayWith] = useState<string>("200");
+  const [amountToPayWith, setAmountToPayWith] = useState<string>("");
+  const [validationError, setValidationError] = useState<string | null>(null);
   
   // B2B Corporate Fields
   const [isCorporate, setIsCorporate] = useState(false);
@@ -71,25 +88,50 @@ export function CheckoutModal({
   const [businessCategory, setBusinessCategory] = useState("Licorería / Bar");
 
   const [coords, setCoords] = useState<{ lat: number; lng: number }>({
-    lat: -12.0683,
-    lng: -75.2104,
+    lat: activeZones[0]?.center_lat ?? -12.0683,
+    lng: activeZones[0]?.center_lng ?? -75.2104,
   });
   const [gpsActive, setGpsActive] = useState(false);
+  const [showMapPicker, setShowMapPicker] = useState(false);
+
+  const selectedZone = activeZones.find((z) => z.name === district) || activeZones[0];
+  const baseZoneFee = selectedZone ? selectedZone.fee : deliveryFee;
+  const { subtotal: previewSubtotal } = calculateCartTotals(items, baseZoneFee);
+  const qualifiesFreeDelivery =
+    freeDeliveryMinAmount > 0 && previewSubtotal >= freeDeliveryMinAmount;
+  const activeDeliveryFee = qualifiesFreeDelivery ? 0 : baseZoneFee;
+  const { subtotal, total } = calculateCartTotals(items, activeDeliveryFee);
+
+  useEffect(() => {
+    if (activeZones.length > 0 && !activeZones.some((z) => z.name === district)) {
+      setDistrict(activeZones[0].name);
+    }
+  }, [activeZones, district]);
+
+  useEffect(() => {
+    if (!gpsActive && selectedZone) {
+      setCoords({ lat: selectedZone.center_lat, lng: selectedZone.center_lng });
+    }
+  }, [gpsActive, selectedZone]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setValidationError(null);
+      setAmountToPayWith((prev) => {
+        const parsed = parseFloat(prev);
+        if (!prev || Number.isNaN(parsed) || parsed < total) {
+          return total.toFixed(2);
+        }
+        return prev;
+      });
+    }
+  }, [isOpen, total]);
 
   if (!isOpen) return null;
 
-  const subtotal = items.reduce((acc, ci) => {
-    const isCase = ci.unit_type === "case";
-    const unitPrice = isCase ? (ci.product.case_price || ci.product.price * 12) : ci.product.price;
-    return acc + unitPrice * ci.quantity;
-  }, 0);
-
-  const selectedDistrictObj = HUANCAYO_DISTRICTS.find((d) => d.name === district);
-  const activeDeliveryFee = selectedDistrictObj ? selectedDistrictObj.fee : deliveryFee;
-  const total = subtotal + activeDeliveryFee;
-
-  const numericPayWith = parseFloat(amountToPayWith) || total;
+  const numericPayWith = parseFloat(amountToPayWith) || 0;
   const estimatedChange = Math.max(0, numericPayWith - total);
+  const activeError = submitError || validationError;
 
   const handleDetectGPS = () => {
     setGpsActive(true);
@@ -102,8 +144,8 @@ export function CheckoutModal({
           });
         },
         () => {
-          if (selectedDistrictObj) {
-            setCoords({ lat: selectedDistrictObj.lat, lng: selectedDistrictObj.lng });
+          if (selectedZone) {
+            setCoords({ lat: selectedZone.center_lat, lng: selectedZone.center_lng });
           }
         }
       );
@@ -112,8 +154,37 @@ export function CheckoutModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!recipientName.trim() || !recipientPhone.trim() || !deliveryAddress.trim()) return;
-    if (isCorporate && (!companyRuc.trim() || !companyName.trim())) return;
+    if (isSubmitting) return;
+
+    setValidationError(null);
+
+    if (!recipientName.trim() || !recipientPhone.trim() || !deliveryAddress.trim()) {
+      setValidationError("Completa el nombre, teléfono y dirección de entrega.");
+      return;
+    }
+
+    if (isCorporate) {
+      if (!/^[0-9]{11}$/.test(companyRuc.trim())) {
+        setValidationError("El RUC corporativo debe tener exactamente 11 dígitos numéricos.");
+        return;
+      }
+      if (!companyName.trim()) {
+        setValidationError("Ingresa la Razón Social para emitir factura B2B.");
+        return;
+      }
+    }
+
+    if (selectedZone && selectedZone.min_order_amount > 0 && subtotal < selectedZone.min_order_amount) {
+      setValidationError(
+        `El monto mínimo de compra para ${selectedZone.name} es ${formatCurrency(selectedZone.min_order_amount)}.`
+      );
+      return;
+    }
+
+    if (paymentMethod === "cash" && numericPayWith < total) {
+      setValidationError(`El monto en efectivo debe ser al menos ${formatCurrency(total)}.`);
+      return;
+    }
 
     onConfirmOrder({
       recipientName: recipientName.trim(),
@@ -132,7 +203,7 @@ export function CheckoutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in select-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm select-none">
       <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -149,7 +220,9 @@ export function CheckoutModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Cerrar modal de checkout"
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
           >
             <X className="w-4 h-4" />
@@ -268,15 +341,40 @@ export function CheckoutModal({
                 <span>2. Dirección del Local / Despacho</span>
               </h3>
 
-              <button
-                type="button"
-                onClick={handleDetectGPS}
-                className="text-[11px] font-bold text-blue-700 hover:text-blue-800 flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200"
-              >
-                <Navigation className="w-3 h-3" />
-                <span>{gpsActive ? "GPS Fijado" : "Detectar GPS"}</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowMapPicker((prev) => !prev)}
+                  className="text-[11px] font-bold text-amber-800 hover:text-amber-900 flex items-center gap-1 px-2.5 py-1 rounded bg-amber-50 border border-amber-200"
+                >
+                  <MapPin className="w-3 h-3" />
+                  <span>{showMapPicker ? "Ocultar Mapa" : "Fijar en Mapa"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDetectGPS}
+                  className="text-[11px] font-bold text-blue-700 hover:text-blue-800 flex items-center gap-1 px-2.5 py-1 rounded bg-blue-50 border border-blue-200"
+                >
+                  <Navigation className="w-3 h-3" />
+                  <span>{gpsActive ? "GPS Fijado" : "Detectar GPS"}</span>
+                </button>
+              </div>
             </div>
+
+            {showMapPicker && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <LocationPickerMap
+                  lat={coords.lat}
+                  lng={coords.lng}
+                  label="Punto de entrega"
+                  heightClassName="h-52"
+                  onChange={(next) => {
+                    setGpsActive(true);
+                    setCoords(next);
+                  }}
+                />
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
@@ -286,12 +384,21 @@ export function CheckoutModal({
                   onChange={(e) => setDistrict(e.target.value)}
                   className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 >
-                  {HUANCAYO_DISTRICTS.map((d) => (
-                    <option key={d.name} value={d.name}>
-                      {d.name} (Flete: {formatCurrency(d.fee)})
+                  {activeZones.map((z) => (
+                    <option key={z.id} value={z.name}>
+                      {z.name} (Flete: {formatCurrency(z.fee)} · ~{z.estimated_minutes} min)
                     </option>
                   ))}
                 </select>
+                {qualifiesFreeDelivery ? (
+                  <p className="text-[11px] font-bold text-emerald-700">
+                    ¡Envío GRATIS aplicado por compra desde {formatCurrency(freeDeliveryMinAmount)}!
+                  </p>
+                ) : selectedZone && selectedZone.min_order_amount > 0 ? (
+                  <p className="text-[11px] text-slate-500">
+                    Pedido mínimo para esta zona: <strong className="font-mono">{formatCurrency(selectedZone.min_order_amount)}</strong>
+                  </p>
+                ) : null}
               </div>
 
               <div className="space-y-1">
@@ -332,7 +439,7 @@ export function CheckoutModal({
                 onClick={() => setPaymentMethod("cash")}
                 className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   paymentMethod === "cash"
-                    ? "bg-amber-600 text-white border-amber-600 font-bold shadow-xs"
+                    ? "bg-amber-600 text-white border-amber-600 font-bold shadow-sm"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
               >
@@ -345,7 +452,7 @@ export function CheckoutModal({
                 onClick={() => setPaymentMethod("yape")}
                 className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   paymentMethod === "yape"
-                    ? "bg-purple-600 text-white border-purple-600 font-bold shadow-xs"
+                    ? "bg-purple-600 text-white border-purple-600 font-bold shadow-sm"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
               >
@@ -358,7 +465,7 @@ export function CheckoutModal({
                 onClick={() => setPaymentMethod("card")}
                 className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   paymentMethod === "card"
-                    ? "bg-blue-600 text-white border-blue-600 font-bold shadow-xs"
+                    ? "bg-blue-600 text-white border-blue-600 font-bold shadow-sm"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
               >
@@ -371,7 +478,7 @@ export function CheckoutModal({
                 onClick={() => setPaymentMethod("bank_transfer")}
                 className={`p-2.5 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   paymentMethod === "bank_transfer"
-                    ? "bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs"
+                    ? "bg-emerald-600 text-white border-emerald-600 font-bold shadow-sm"
                     : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                 }`}
               >
@@ -414,6 +521,7 @@ export function CheckoutModal({
                   </label>
                   <input
                     type="number"
+                    step="0.01"
                     min={total}
                     value={amountToPayWith}
                     onChange={(e) => setAmountToPayWith(e.target.value)}
@@ -454,21 +562,42 @@ export function CheckoutModal({
             </div>
           </div>
 
+          {activeError && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-600" />
+              <span>{activeError}</span>
+            </div>
+          )}
+
           {/* Submit */}
           <div className="flex items-center gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition-colors border border-slate-200"
+              disabled={isSubmitting}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-bold text-xs sm:text-sm transition-colors border border-slate-200"
             >
               Volver al Carrito
             </button>
             <button
               type="submit"
-              className="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all"
+              disabled={isSubmitting}
+              className="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
             >
-              <CheckCircle2 className="w-4 h-4 font-bold" />
-              <span>Confirmar y Enviar Pedido</span>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Registrando Pedido...</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4 font-bold" />
+                  <span>Confirmar y Enviar Pedido</span>
+                </>
+              )}
             </button>
           </div>
         </form>

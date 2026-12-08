@@ -1,6 +1,9 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { SaleResult } from "@/lib/services/pos-service";
+import { DEFAULT_STORE_SETTINGS, getStoreSettings } from "@/lib/services/settings-service";
+import type { StoreSettings } from "@/types";
 import { formatCurrency, formatDatePeru } from "@/lib/utils";
 import { Printer, CheckCircle2, RotateCcw, Flame } from "lucide-react";
 
@@ -10,6 +13,19 @@ interface ReceiptModalProps {
 }
 
 export function ReceiptModal({ sale, onCloseAndReset }: ReceiptModalProps) {
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+
+  useEffect(() => {
+    if (!sale) return;
+    let isMounted = true;
+    getStoreSettings().then((cfg) => {
+      if (isMounted) setStoreSettings(cfg);
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [sale]);
+
   if (!sale) return null;
 
   const handlePrint = () => {
@@ -17,7 +33,7 @@ export function ReceiptModal({ sale, onCloseAndReset }: ReceiptModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in select-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in">
       <div className="w-full max-w-sm bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
         {/* Header Notification */}
         <div className="p-3 bg-emerald-50 border-b border-emerald-200 flex items-center gap-2 text-emerald-800">
@@ -31,14 +47,23 @@ export function ReceiptModal({ sale, onCloseAndReset }: ReceiptModalProps) {
         {/* Printable Ticket Area */}
         <div className="p-5 overflow-y-auto bg-white text-slate-900 font-mono text-xs">
           <div className="text-center space-y-1 pb-3 border-b border-dashed border-slate-300">
-            <div className="flex items-center justify-center gap-1 font-sans font-black text-base text-slate-900">
+            <div className="flex items-center justify-center gap-1 font-sans font-black text-base text-slate-900 uppercase">
               <Flame className="w-4 h-4 text-amber-600 fill-amber-600" />
-              <span>STARWASKA</span>
+              <span>{storeSettings.business_name}</span>
             </div>
-            <p className="text-[10px] text-slate-600 font-bold">LICORERÍA & DELIVERY EXPRESS</p>
-            <p className="text-[10px] text-slate-500">RUC: 20608945123</p>
-            <p className="text-[10px] text-slate-500">Av. San Carlos 1980 - Huancayo, Perú</p>
-            <p className="text-[10px] text-slate-500">Tel: +51 964 123 456</p>
+            <p className="text-[10px] text-slate-600 font-bold uppercase">
+              {storeSettings.business_tagline}
+            </p>
+            {storeSettings.ruc && (
+              <p className="text-[10px] text-slate-500">RUC: {storeSettings.ruc}</p>
+            )}
+            <p className="text-[10px] text-slate-500">
+              {storeSettings.address}
+              {storeSettings.city ? ` - ${storeSettings.city}` : ""}
+            </p>
+            {storeSettings.phone && (
+              <p className="text-[10px] text-slate-500">Tel: {storeSettings.phone}</p>
+            )}
           </div>
 
           {/* Ticket Meta */}
@@ -126,7 +151,9 @@ export function ReceiptModal({ sale, onCloseAndReset }: ReceiptModalProps) {
 
           {/* Footer Note */}
           <div className="text-center pt-3 text-[10px] text-slate-500 space-y-0.5">
-            <p className="font-bold text-slate-800">¡GRACIAS POR SU COMPRA EN STARWASKA!</p>
+            <p className="font-bold text-slate-800">
+              ¡GRACIAS POR SU COMPRA EN {storeSettings.business_name.toUpperCase()}!
+            </p>
             <p>Conserve este comprobante para cualquier reclamo.</p>
           </div>
         </div>

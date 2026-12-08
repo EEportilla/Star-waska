@@ -1,34 +1,66 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Product, Category, InventoryKardex } from "@/types";
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from "@/lib/data/mock-data";
 import { getProducts, getCategories } from "@/lib/services/catalog-service";
-import { INITIAL_KARDEX, recordKardexMovement } from "@/lib/services/inventory-service";
+import { recordKardexMovement, getKardexEntries, saveProductToDb } from "@/lib/services/inventory-service";
 import { InventoryHeader } from "@/components/inventory/InventoryHeader";
 import { ProductTable } from "@/components/inventory/ProductTable";
 import { StockAdjustmentModal } from "@/components/inventory/StockAdjustmentModal";
 import { KardexModal } from "@/components/inventory/KardexModal";
 import { ProductFormModal } from "@/components/inventory/ProductFormModal";
 import { CheckCircle2, AlertCircle } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
-import { AdminNavbar } from "@/components/navigation/AdminNavbar";
+import { AdminLayoutShell } from "@/components/navigation/AdminLayoutShell";
 
 export default function InventoryPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [kardexEntries, setKardexEntries] = useState<InventoryKardex[]>(INITIAL_KARDEX);
+  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [kardexEntries, setKardexEntries] = useState<InventoryKardex[]>([]);
+  const isMutatingRef = useRef(false);
 
   useEffect(() => {
     async function loadCatalog() {
-      const [fetchedProducts, fetchedCategories] = await Promise.all([
-        getProducts(),
+      const [fetchedProducts, fetchedCategories, fetchedKardex] = await Promise.all([
+        getProducts({ includeCost: true, includeInactive: true }),
         getCategories(),
+        getKardexEntries(),
       ]);
       setProducts(fetchedProducts);
       setCategories(fetchedCategories);
+      setKardexEntries(fetchedKardex);
     }
     loadCatalog();
+
+    // Suscripción Realtime a cambios en stock y Kardex
+    try {
+      const supabase = createClient();
+      const channel = supabase
+        .channel('realtime:inventory')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'products' },
+          () => {
+            loadCatalog();
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'inventory_kardex' },
+          () => {
+            loadCatalog();
+          }
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
+    } catch {
+      // offline fallback
+    }
   }, []);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -107,92 +139,97 @@ export default function InventoryPage() {
   };
 
   // Save/Update Product
-  const handleSaveProduct = (productData: Partial<Product>) => {
-    if (productData.id) {
-      // Edit
-      setProducts((prev) =>
-        prev.map((p) => (p.id === productData.id ? ({ ...p, ...productData } as Product) : p))
-      );
-      triggerToast(`✅ Producto "${productData.name}" actualizado.`);
-    } else {
-      // New
-      const newProduct: Product = {
-        id: `prod-${Date.now()}`,
-        name: productData.name!,
-        category_id: productData.category_id || null,
-        barcode: productData.barcode || null,
-        description: productData.description || null,
-        price: productData.price || 0,
-        cost_price: productData.cost_price || 0,
-        current_stock: productData.current_stock || 0,
-        min_stock_alert: productData.min_stock_alert || 5,
-        image_url: productData.image_url || null,
-        is_active: true,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
+  const handleSaveProduct = async (productData: Partial<Product>): Promise<boolean> => {
+    if (isMutatingRef.current) return false;
+    isMutatingRef.current = true;
 
-      setProducts((prev) => [newProduct, ...prev]);
+    try {
+      const result = await saveProductToDb(productData);
 
-      // Initial Kardex record if stock > 0
-      if (newProduct.current_stock > 0) {
-        const initialKardex: InventoryKardex = {
-          id: `kdx-${Date.now()}`,
-          product_id: newProduct.id,
-          movement_type: 'restock',
-          quantity: newProduct.current_stock,
-          previous_stock: 0,
-          final_stock: newProduct.current_stock,
-          notes: 'Inventario inicial al registrar producto',
-          created_by: 'Administrador General',
-          created_at: new Date().toISOString(),
-        };
-        setKardexEntries((prev) => [initialKardex, ...prev]);
+      if (!result.success || !result.product) {
+        if (result.product && !productData.id) {
+          setProducts((prev) => [result.product!, ...prev]);
+          setIsProductFormOpen(false);
+          triggerToast(`Error al guardar producto: ${result.error || "No se pudo completar la operación."}`);
+          return true;
+        }
+        triggerToast(`Error al guardar producto: ${result.error || "No se pudo completar la operación."}`);
+        return false;
       }
 
-      triggerToast(`✅ Producto "${newProduct.name}" registrado en catálogo.`);
+      const savedProduct = result.product;
+
+      if (productData.id) {
+        setProducts((prev) =>
+          prev.map((p) => (p.id === savedProduct.id ? savedProduct : p))
+        );
+        triggerToast(`Producto "${savedProduct.name}" actualizado en catálogo y BD.`);
+      } else {
+        setProducts((prev) => [savedProduct, ...prev]);
+        if (savedProduct.current_stock > 0) {
+          const updatedKardex = await getKardexEntries();
+          setKardexEntries(updatedKardex);
+        }
+        triggerToast(`Producto "${savedProduct.name}" registrado en la base de datos.`);
+      }
+      setIsProductFormOpen(false);
+      return true;
+    } finally {
+      isMutatingRef.current = false;
     }
-    setIsProductFormOpen(false);
   };
 
-  // Confirm Stock Movement (Kardex)
-  const handleConfirmStockMovement = (
+  // Confirm Stock Movement (Kardex) via atomic RPC
+  const handleConfirmStockMovement = async (
     product: Product,
     movementType: 'restock' | 'adjustment',
     quantityDelta: number,
     notes: string
   ) => {
-    const { updatedProduct, kardexEntry } = recordKardexMovement(product, {
-      productId: product.id,
-      movementType,
-      quantityDelta,
-      notes,
-      userName: 'Administrador de Almacén',
-    });
+    if (isMutatingRef.current) return;
+    isMutatingRef.current = true;
 
-    setProducts((prev) =>
-      prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
-    );
-    setKardexEntries((prev) => [kardexEntry, ...prev]);
+    try {
+      const result = await recordKardexMovement(product, {
+        productId: product.id,
+        movementType,
+        quantityDelta,
+        notes,
+      });
 
-    setIsStockModalOpen(false);
-    triggerToast(`✅ Stock actualizado en Kardex para "${product.name}".`);
+      if (!result.success || !result.updatedProduct || !result.kardexEntry) {
+        triggerToast(`Error en Kardex: ${result.error || "No se pudo registrar el movimiento."}`);
+        return;
+      }
+
+      const { updatedProduct, kardexEntry } = result;
+      setProducts((prev) =>
+        prev.map((p) => (p.id === updatedProduct.id ? updatedProduct : p))
+      );
+      setKardexEntries((prev) => [kardexEntry, ...prev]);
+
+      setIsStockModalOpen(false);
+      triggerToast(`Stock actualizado en Kardex y sincronizado con BD para "${product.name}".`);
+    } finally {
+      isMutatingRef.current = false;
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col justify-between">
-      <AdminNavbar />
-
+    <AdminLayoutShell criticalStockCount={lowStockCount + outOfStockCount}>
       {/* Toast notification */}
       {notification && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+        <div
+          role="alert"
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl flex items-center gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
           <span>{notification}</span>
         </div>
       )}
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-5">
+      <div className="w-full space-y-5">
         {/* Header & KPI Summary */}
         <InventoryHeader
           totalProductsCount={totalProductsCount}
@@ -241,14 +278,6 @@ export default function InventoryPage() {
         onClose={() => setIsProductFormOpen(false)}
         onSave={handleSaveProduct}
       />
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500 mt-8">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>StarWaska • Módulo 3: Catálogo & Inventario Centralizado</span>
-          <span>Desarrollado por: <strong>Efraín Emiliano Portilla Alanoca</strong></span>
-        </div>
-      </footer>
-    </div>
+    </AdminLayoutShell>
   );
 }

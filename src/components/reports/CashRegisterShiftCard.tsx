@@ -2,17 +2,16 @@
 
 import { ShiftReport } from "@/lib/services/reporting-service";
 import { formatCurrency, formatDatePeru } from "@/lib/utils";
-import { 
-  Coins, 
-  Smartphone, 
-  CreditCard, 
-  Store, 
-  Truck, 
-  FileText, 
-  CheckCircle2, 
-  UserCheck, 
-  Clock, 
-  DollarSign 
+import {
+  Coins,
+  Smartphone,
+  CreditCard,
+  Store,
+  Truck,
+  FileText,
+  UserCheck,
+  DollarSign,
+  Landmark,
 } from "lucide-react";
 
 interface CashRegisterShiftCardProps {
@@ -21,20 +20,20 @@ interface CashRegisterShiftCardProps {
 
 export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
   return (
-    <div className="space-y-6 select-none">
+    <div className="space-y-6">
       {/* 4 Financial KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Total Sales */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-              Venta Total Turno
+              Venta Total Periodo
             </span>
             <p className="text-2xl font-black text-slate-900 mt-0.5 font-mono">
               {formatCurrency(report.totalSales)}
             </p>
             <span className="text-[11px] text-slate-400">
-              {report.totalOrdersCount} órdenes concluidas
+              {report.totalOrdersCount} órdenes cobradas
             </span>
           </div>
           <div className="p-2.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">
@@ -43,7 +42,7 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
         </div>
 
         {/* Cash in drawer */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
               Efectivo en Gaveta
@@ -51,8 +50,8 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
             <p className="text-2xl font-black text-emerald-800 mt-0.5 font-mono">
               {formatCurrency(report.cashNetInDrawer)}
             </p>
-            <span className="text-[11px] text-emerald-600 font-semibold">
-              Neto a rendir en caja
+            <span className="text-[11px] text-emerald-700 font-medium font-mono">
+              Recibido: {formatCurrency(report.cashReceived)} • Vueltos: {formatCurrency(report.cashChangeGiven)}
             </span>
           </div>
           <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -61,7 +60,7 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
         </div>
 
         {/* Digital Wallets (Yape/Plin) */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
               Billeteras (Yape / Plin)
@@ -79,20 +78,24 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
         </div>
 
         {/* POS Cards */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-              Tarjetas POS (IziPay)
+              Tarjetas & Bancos
             </span>
             <p className="text-2xl font-black text-blue-800 mt-0.5 font-mono">
-              {formatCurrency(report.cardTotal)}
+              {formatCurrency(report.cardTotal + report.bankTransferTotal)}
             </p>
-            <span className="text-[11px] text-slate-400">
-              Terminal electrónico
+            <span className="text-[11px] text-slate-500 font-mono">
+              POS: {formatCurrency(report.cardTotal)} • Transf: {formatCurrency(report.bankTransferTotal)}
             </span>
           </div>
           <div className="p-2.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">
-            <CreditCard className="w-5 h-5" />
+            {report.bankTransferTotal > report.cardTotal ? (
+              <Landmark className="w-5 h-5" />
+            ) : (
+              <CreditCard className="w-5 h-5" />
+            )}
           </div>
         </div>
       </div>
@@ -100,7 +103,7 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
       {/* Deep Dive Breakdown Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Card 1: Shift & Cashier Meta */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 pb-2 border-b border-slate-100">
             <UserCheck className="w-4 h-4 text-amber-600" />
             <span>Datos del Turno & Cajero</span>
@@ -121,15 +124,31 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-500">Estado de Caja:</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Cuadrado / Conforme
-              </span>
+              {report.totalOrdersCount === 0 ? (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                  Sin movimientos
+                </span>
+              ) : Math.abs(
+                  report.cashNetInDrawer +
+                    report.yapePlinTotal +
+                    report.cardTotal +
+                    report.bankTransferTotal -
+                    report.totalSales
+                ) < 0.02 ? (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Cuadrado / Conforme
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                  Revisar diferencia
+                </span>
+              )}
             </div>
           </div>
         </div>
 
         {/* Card 2: Channels Breakdown */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 pb-2 border-b border-slate-100">
             <Store className="w-4 h-4 text-blue-600" />
             <span>Ventas por Canal</span>
@@ -177,7 +196,7 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
         </div>
 
         {/* Card 3: Receipts Types Breakdown */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 pb-2 border-b border-slate-100">
             <FileText className="w-4 h-4 text-rose-600" />
             <span>Comprobantes Emitidos</span>
@@ -204,7 +223,7 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
             </div>
             <div className="pt-2 border-t border-slate-100 flex justify-between font-bold text-slate-900">
               <span>Total Comprobantes:</span>
-              <span className="font-mono">{report.totalOrdersCount} emitidos</span>
+              <span className="font-mono">{report.totalReceiptsCount} emitidos</span>
             </div>
           </div>
         </div>

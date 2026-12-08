@@ -1,57 +1,134 @@
 import { createClient } from '@/lib/supabase/client';
 import { Product, Category } from '@/types';
+import { INITIAL_PRODUCTS, INITIAL_CATEGORIES } from '@/lib/data/mock-data';
+import { computeProductPricing } from '@/lib/pricing';
 
-/**
- * Service to fetch categories strictly from Supabase DB
- */
-export async function getCategories(): Promise<Category[]> {
-  const supabase = createClient();
-  try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('is_active', true)
-      .order('display_order', { ascending: true });
+const CATEGORY_COLUMNS =
+  'id, name, slug, icon, display_order, is_active, created_at';
+const PUBLIC_PRODUCT_COLUMNS =
+  'id, category_id, name, barcode, description, price, current_stock, min_stock_alert, image_url, is_active, created_at, updated_at';
+const ADMIN_PRODUCT_COLUMNS =
+  'id, category_id, name, barcode, description, price, cost_price, current_stock, min_stock_alert, image_url, is_active, created_at, updated_at';
 
-    if (error) {
-      console.error('Error al consultar categorías en Supabase:', error.message);
-      return [];
-    }
+interface RawProductRow {
+  id: string;
+  category_id?: string | null;
+  name: string;
+  barcode?: string | null;
+  description?: string | null;
+  price: number | string;
+  cost_price?: number | string | null;
+  current_stock: number;
+  min_stock_alert: number;
+  image_url?: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
 
-    return (data || []) as Category[];
-  } catch (err) {
-    console.error('Error conectando a Supabase para categorías:', err);
-    return [];
-  }
+export interface GetCategoriesOptions {
+  allowMockFallback?: boolean;
+  limit?: number;
+}
+
+export interface GetProductsOptions {
+  includeCost?: boolean;
+  includeInactive?: boolean;
+  allowMockFallback?: boolean;
+  limit?: number;
 }
 
 /**
- * Service to fetch products strictly from Supabase DB
+ * Service to fetch categories with explicit columns and bounded query
  */
-export async function getProducts(): Promise<Product[]> {
-  const supabase = createClient();
+export async function getCategories(options: GetCategoriesOptions = {}): Promise<Category[]> {
+  const { allowMockFallback = true, limit = 50 } = options;
   try {
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
+    const supabase = createClient();
+    const query = supabase
+      .from('categories')
+      .select(CATEGORY_COLUMNS)
       .eq('is_active', true)
-      .order('name', { ascending: true });
+      .order('display_order', { ascending: true })
+      .limit(limit);
 
-    if (error) {
-      console.error('Error al consultar productos en Supabase:', error.message);
-      return [];
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Timeout de red al consultar categorías')), 4000)
+    );
+
+    const { data, error } = await Promise.race([query, timeout]);
+
+    if (error || !data) {
+      return allowMockFallback ? INITIAL_CATEGORIES : [];
     }
 
-    // Map DB fields strictly from Supabase
-    return (data || []).map((p) => ({
-      ...p,
-      price: Number(p.price),
-      cost_price: p.cost_price ? Number(p.cost_price) : undefined,
-      case_price: Number((Number(p.price) * 10.5).toFixed(2)),
-      units_per_case: 12,
-    })) as Product[];
+    if (data.length === 0) {
+      return allowMockFallback ? INITIAL_CATEGORIES : [];
+    }
+
+    return data as Category[];
   } catch (err) {
-    console.error('Error conectando a Supabase para productos:', err);
-    return [];
+    console.warn('Error al consultar categorías en Supabase:', err);
+    return allowMockFallback ? INITIAL_CATEGORIES : [];
+  }
+}
+
+function getFallbackProducts(includeCost: boolean): Product[] {
+  if (includeCost) return INITIAL_PRODUCTS;
+  return INITIAL_PRODUCTS.map(({ cost_price: _omitted, ...publicProduct }) => publicProduct);
+}
+
+/**
+ * Service to fetch products. Excludes confidential cost_price by default (public storefront safe).
+ */
+export async function getProducts(options: GetProductsOptions = {}): Promise<Product[]> {
+  const {
+    includeCost = false,
+    includeInactive = false,
+    allowMockFallback = true,
+    limit = 200,
+  } = options;
+
+  try {
+    const supabase = createClient();
+    const selectColumns: string = includeCost ? ADMIN_PRODUCT_COLUMNS : PUBLIC_PRODUCT_COLUMNS;
+    let queryBuilder = supabase
+      .from('products')
+      .select(selectColumns)
+      .order('name', { ascending: true })
+      .limit(limit);
+
+    if (!includeInactive) {
+      queryBuilder = queryBuilder.eq('is_active', true);
+    }
+
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Timeout de red al consultar productos')), 4000)
+    );
+
+    const { data, error } = await Promise.race([queryBuilder, timeout]);
+
+    if (error || !data || data.length === 0) {
+      return allowMockFallback ? getFallbackProducts(includeCost) : [];
+    }
+
+    const rows = data as unknown as RawProductRow[];
+
+    return rows.map((p) => {
+      const unitPrice = Number(p.price);
+      const rawCost = p.cost_price;
+      const pricing = computeProductPricing(unitPrice);
+      return {
+        ...p,
+        price: unitPrice,
+        cost_price: rawCost !== null && rawCost !== undefined ? Number(rawCost) : undefined,
+        case_price: pricing.case_price,
+        tier_price_3_plus: pricing.tier_price_3_plus,
+        units_per_case: pricing.units_per_case,
+      } as Product;
+    });
+  } catch (err) {
+    console.warn('Error al consultar productos en Supabase:', err);
+    return allowMockFallback ? getFallbackProducts(includeCost) : [];
   }
 }

@@ -1,18 +1,22 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { 
-  ArrowLeft, 
-  Search, 
-  ShoppingCart, 
-  Flame, 
-  Truck, 
-  Sparkles,
-  MapPin,
+import type { User as SupabaseUser } from "@supabase/supabase-js";
+import {
+  Search,
+  ShoppingCart,
+  Flame,
   TableProperties,
-  Download,
-  User
+  User,
+  ShieldCheck,
+  Store,
+  Truck,
+  LogOut,
 } from "lucide-react";
+import { getCurrentUserProfile, signOutUser, ROLE_LABELS } from "@/lib/services/auth-service";
+import { createClient } from "@/lib/supabase/client";
+import { Profile, UserRole } from "@/types";
 
 interface ShopHeaderProps {
   searchQuery: string;
@@ -21,6 +25,8 @@ interface ShopHeaderProps {
   onOpenCart: () => void;
   onOpenMatrix?: () => void;
   onOpenAuth?: () => void;
+  storeName?: string;
+  storeTagline?: string;
 }
 
 export function ShopHeader({
@@ -30,36 +36,80 @@ export function ShopHeader({
   onOpenCart,
   onOpenMatrix,
   onOpenAuth,
+  storeName = "StarWaska",
+  storeTagline = "Distribuidora de Bebidas & Insumos",
 }: ShopHeaderProps) {
-  return (
-    <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs select-none">
-      
+  const [currentUser, setCurrentUser] = useState<{
+    user: SupabaseUser;
+    profile: Profile | null;
+    role: UserRole | null;
+  } | null>(null);
 
+  useEffect(() => {
+    let isMounted = true;
+    async function checkUser() {
+      const data = await getCurrentUserProfile();
+      if (!isMounted) return;
+      if (data.user) {
+        setCurrentUser({
+          user: data.user,
+          profile: data.profile,
+          role: data.role,
+        });
+      } else {
+        setCurrentUser(null);
+      }
+    }
+    checkUser();
+
+    // Suscribirse a cambios en la sesión de Supabase
+    try {
+      const supabase = createClient();
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+        checkUser();
+      });
+
+      return () => {
+        isMounted = false;
+        subscription.unsubscribe();
+      };
+    } catch {
+      return () => {
+        isMounted = false;
+      };
+    }
+  }, []);
+
+  const handleLogout = async () => {
+    try {
+      await signOutUser();
+    } catch (err) {
+      console.error("[ShopHeader] Error al cerrar sesión:", err);
+    } finally {
+      setCurrentUser(null);
+      window.location.reload();
+    }
+  };
+
+  return (
+    <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
       {/* Main Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-colors border border-slate-200"
-            title="Regresar al Portal Principal"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-
           <Link href="/tienda" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center shadow-sm">
               <Flame className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-slate-900 text-base tracking-tight">StarWaska</span>
+                <span className="font-black text-slate-900 text-base tracking-tight">{storeName}</span>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
                   B2B Mayorista & Tienda
                 </span>
               </div>
               <span className="text-[11px] text-slate-500 block -mt-0.5 font-medium">
-                Distribuidora de Bebidas & Insumos
+                {storeTagline}
               </span>
             </div>
           </Link>
@@ -74,13 +124,23 @@ export function ShopHeader({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Buscar por marca, SKU o descripción..."
-              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
             />
           </div>
         </div>
 
         {/* Actions */}
         <div className="flex items-center gap-2">
+          <Link
+            href="/rastreo"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
+            title="Rastrear estado de tu pedido en vivo"
+            aria-label="Rastrear Pedido"
+          >
+            <Truck className="w-4 h-4 text-purple-600" />
+            <span className="hidden sm:inline">Rastrear Pedido</span>
+          </Link>
+
           {onOpenMatrix && (
             <button
               type="button"
@@ -92,23 +152,71 @@ export function ShopHeader({
             </button>
           )}
 
-          <Link
-            href="/delivery"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors"
-          >
-            <MapPin className="w-3.5 h-3.5 text-purple-600" />
-            <span>Rastrear Pedido</span>
-          </Link>
+          {/* Estado de Autenticación Dinámico */}
+          {currentUser ? (
+            <div className="flex items-center gap-2">
+              {/* Acceso Rápido al Panel según Rol Operativo */}
+              {currentUser.role === "admin" && (
+                <Link
+                  href="/admin"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
+                >
+                  <ShieldCheck className="w-4 h-4 text-amber-400" />
+                  <span className="hidden sm:inline">Panel Admin</span>
+                </Link>
+              )}
 
-          <button
-            type="button"
-            onClick={onOpenAuth}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs sm:text-sm shadow-xs transition-all active:scale-95"
-          >
-            <User className="w-4 h-4" />
-            <span>Iniciar Sesión</span>
-          </button>
+              {currentUser.role === "cashier" && (
+                <Link
+                  href="/pos"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
+                >
+                  <Store className="w-4 h-4 text-white" />
+                  <span className="hidden sm:inline">Punto POS</span>
+                </Link>
+              )}
 
+              {currentUser.role === "driver" && (
+                <Link
+                  href="/delivery"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
+                >
+                  <Truck className="w-4 h-4 text-white" />
+                  <span className="hidden sm:inline">Despachos</span>
+                </Link>
+              )}
+
+              {/* Perfil & Salir */}
+              <div className="flex items-center gap-1.5 bg-slate-100 border border-slate-200 pl-2.5 pr-1 py-1 rounded-xl text-xs font-bold text-slate-700">
+                <span className="truncate max-w-[100px] sm:max-w-[130px]">
+                  {currentUser.profile?.full_name?.split(" ")[0] || currentUser.user.email?.split("@")[0]}
+                </span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white text-slate-600 border border-slate-200 uppercase font-mono hidden md:inline">
+                  {currentUser.role ? ROLE_LABELS[currentUser.role] : "Usuario"}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  aria-label="Cerrar sesión"
+                  title="Cerrar sesión"
+                  className="p-1.5 rounded-lg hover:bg-white hover:text-rose-600 text-slate-400 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-95"
+            >
+              <User className="w-4 h-4" />
+              <span>Iniciar Sesión</span>
+            </button>
+          )}
+
+          {/* Botón Carrito */}
           <button
             type="button"
             onClick={onOpenCart}
@@ -134,7 +242,7 @@ export function ShopHeader({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar por marca o SKU..."
-            className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
           />
         </div>
       </div>

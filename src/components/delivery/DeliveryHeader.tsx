@@ -49,30 +49,20 @@ export function DeliveryHeader({
 
   return (
     <div className="space-y-4 select-none">
-      {/* Top Navbar */}
+      {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 transition-colors border border-slate-200"
-            title="Regresar al Portal Principal"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">
-                Logística & Despacho en Vivo
-              </h1>
-              <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
-                Módulo 5 • Realtime
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              Asignación de motorizados y trazabilidad en vivo en 4 estados de entrega.
-            </p>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">
+              Logística & Despacho en Vivo
+            </h1>
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200">
+              Despacho
+            </span>
           </div>
+          <p className="text-xs text-slate-500">
+            Asignación de motorizados y trazabilidad en vivo en 4 estados de entrega.
+          </p>
         </div>
 
         {/* View mode toggle */}

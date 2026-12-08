@@ -16,7 +16,7 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO public.products (category_id, name, barcode, description, price, cost_price, current_stock, min_stock_alert, image_url)
 VALUES 
     -- Cervezas
-    ('11111111-1111-1111-1111-111111111101', 'Cerveza Pilsen Callao 630ml', '7750243000101', 'Botella de cerveza rubia nacional', 8.50, 6.00, 48, 12, 'https://images.unsplash.com/photo-1608270192770-02a5c531d05a?w=400'),
+    ('11111111-1111-1111-1111-111111111101', 'Cerveza Pilsen Callao 630ml', '7750243000101', 'Botella de cerveza rubia nacional', 8.50, 6.00, 48, 12, '/images/product-placeholder.svg'),
     ('11111111-1111-1111-1111-111111111101', 'Cerveza Cusqueña Dorada 620ml', '7750243000102', 'Cerveza premium 100% cebada malteada', 9.50, 7.00, 36, 10, 'https://images.unsplash.com/photo-1535958636474-b021ee887b13?w=400'),
     ('11111111-1111-1111-1111-111111111101', 'Cerveza Corona Extra 355ml Six Pack', '7750243000103', 'Pack de 6 botellas de cerveza Corona', 38.00, 29.00, 20, 5, 'https://images.unsplash.com/photo-1584225064785-c62a8b43d148?w=400'),
     ('11111111-1111-1111-1111-111111111101', 'Cerveza Stella Artois 330ml Six Pack', '7750243000104', 'Pack de 6 botellas premium importadas', 42.00, 32.00, 15, 5, 'https://images.unsplash.com/photo-1567696911980-2eed69a46042?w=400'),
@@ -34,7 +34,7 @@ VALUES
     -- Refrescos y Mezcladores
     ('11111111-1111-1111-1111-111111111104', 'Coca Cola Regular 1.5L', '7750243000401', 'Gaseosa sabor original en botella no retornable', 7.50, 5.20, 50, 15, 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=400'),
     ('11111111-1111-1111-1111-111111111104', 'Evervess Ginger Ale 1.5L', '7750243000402', 'Mezclador ideal para cócteles y chilcanos', 6.50, 4.50, 35, 10, 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=400'),
-    ('11111111-1111-1111-1111-111111111104', 'Agua San Mateo sin gas 600ml', '7750243000403', 'Agua mineral de manantial', 2.50, 1.40, 60, 20, 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=400'),
+    ('11111111-1111-1111-1111-111111111104', 'Agua San Mateo sin gas 600ml', '7750243000403', 'Agua mineral de manantial', 2.50, 1.40, 60, 20, '/images/product-placeholder.svg'),
 
     -- Botanas & Snacks
     ('11111111-1111-1111-1111-111111111105', 'Papas Lays Clásicas Familiar 160g', '7750243000501', 'Papas fritas con sal de maras', 8.50, 6.00, 30, 8, 'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=400'),

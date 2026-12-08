@@ -18,6 +18,49 @@ export interface Profile {
   updated_at: string;
 }
 
+export interface ManagedUser {
+  id: string;
+  email: string;
+  full_name: string;
+  phone: string | null;
+  role: UserRole;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  last_sign_in_at: string | null;
+}
+
+export interface StoreSettings {
+  id: number;
+  business_name: string;
+  business_tagline: string;
+  legal_name: string;
+  ruc: string;
+  phone: string;
+  whatsapp: string;
+  address: string;
+  city: string;
+  opening_hours: string;
+  store_lat: number;
+  store_lng: number;
+  free_delivery_min_amount: number;
+  updated_at?: string;
+}
+
+export interface DeliveryZone {
+  id: string;
+  name: string;
+  fee: number;
+  min_order_amount: number;
+  estimated_minutes: number;
+  center_lat: number;
+  center_lng: number;
+  display_order: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -104,6 +147,9 @@ export interface Delivery {
   delivery_address: string;
   latitude?: number | null;
   longitude?: number | null;
+  driver_lat?: number | null;
+  driver_lng?: number | null;
+  driver_location_updated_at?: string | null;
   delivery_notes?: string | null;
   status: OrderStatus;
   assigned_at?: string | null;
@@ -111,6 +157,42 @@ export interface Delivery {
   delivered_at?: string | null;
   created_at: string;
   driver?: Profile;
+}
+
+export interface PublicOrderTracking {
+  order_number: string;
+  status: OrderStatus;
+  subtotal: number;
+  delivery_fee: number;
+  total: number;
+  created_at: string;
+  assigned_at: string | null;
+  picked_up_at: string | null;
+  delivered_at: string | null;
+  recipient_first_name: string;
+  delivery_address: string;
+  destination_lat: number | null;
+  destination_lng: number | null;
+  driver_first_name: string | null;
+  driver_lat: number | null;
+  driver_lng: number | null;
+  driver_location_updated_at: string | null;
+  payment_method: PaymentMethod;
+  payment_status: 'completed' | 'pending' | 'failed';
+  items: Array<{
+    product_name: string;
+    quantity: number;
+    subtotal: number;
+  }>;
+  store: {
+    business_name: string;
+    address: string;
+    city: string;
+    whatsapp: string;
+    phone: string;
+    store_lat: number;
+    store_lng: number;
+  };
 }
 
 export interface InventoryKardex {

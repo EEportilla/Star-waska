@@ -2,7 +2,7 @@
 
 import { RestockSuggestionItem } from "@/lib/services/reporting-service";
 import { formatCurrency } from "@/lib/utils";
-import { AlertTriangle, Boxes, ShoppingCart, CheckCircle2 } from "lucide-react";
+import { AlertTriangle, Boxes, ShoppingCart } from "lucide-react";
 
 interface RestockReportCardProps {
   suggestions: RestockSuggestionItem[];
@@ -43,7 +43,7 @@ export function RestockReportCard({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden select-none space-y-4">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden space-y-4">
       {/* Header */}
       <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
         <div className="flex items-center gap-2">
@@ -73,7 +73,7 @@ export function RestockReportCard({
           <button
             type="button"
             onClick={onGeneratePurchaseOrder}
-            className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs"
+            className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
           >
             <ShoppingCart className="w-4 h-4" />
             <span>Generar Orden de Compra</span>
@@ -98,37 +98,45 @@ export function RestockReportCard({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
-            {suggestions.map((s) => (
-              <tr key={s.productId} className="hover:bg-slate-50 transition-colors">
-                <td className="py-2.5 px-3 font-bold text-slate-900">{s.productName}</td>
-                <td className="py-2.5 px-3">
-                  <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold border border-slate-200 text-[11px]">
-                    {s.categoryName}
-                  </span>
-                </td>
-                <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-800">
-                  {s.currentStock}
-                </td>
-                <td className="py-2.5 px-3 text-center font-mono text-slate-500">
-                  {s.minStockAlert}
-                </td>
-                <td className="py-2.5 px-3 text-center font-mono font-black text-rose-700">
-                  {s.deficit > 0 ? `-${s.deficit}` : "0"}
-                </td>
-                <td className="py-2.5 px-3 text-center font-mono font-extrabold text-blue-700 bg-blue-50/50">
-                  +{s.suggestedBuyQty} unid.
-                </td>
-                <td className="py-2.5 px-3 text-right font-mono text-slate-600">
-                  {formatCurrency(s.unitCost)}
-                </td>
-                <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
-                  {formatCurrency(s.estimatedInvestment)}
-                </td>
-                <td className="py-2.5 px-3 text-center">
-                  {getUrgencyBadge(s.urgency)}
+            {suggestions.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="py-10 px-4 text-center text-emerald-700 font-semibold">
+                  Todos los productos activos tienen stock saludable por encima del umbral mínimo.
                 </td>
               </tr>
-            ))}
+            ) : (
+              suggestions.map((s) => (
+                <tr key={s.productId} className="hover:bg-slate-50 transition-colors">
+                  <td className="py-2.5 px-3 font-bold text-slate-900">{s.productName}</td>
+                  <td className="py-2.5 px-3">
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold border border-slate-200 text-[11px]">
+                      {s.categoryName}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-800">
+                    {s.currentStock}
+                  </td>
+                  <td className="py-2.5 px-3 text-center font-mono text-slate-500">
+                    {s.minStockAlert}
+                  </td>
+                  <td className="py-2.5 px-3 text-center font-mono font-black text-rose-700">
+                    {s.deficit > 0 ? `-${s.deficit}` : "0"}
+                  </td>
+                  <td className="py-2.5 px-3 text-center font-mono font-extrabold text-blue-700 bg-blue-50/50">
+                    +{s.suggestedBuyQty} unid.
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-mono text-slate-600">
+                    {formatCurrency(s.unitCost)}
+                  </td>
+                  <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                    {formatCurrency(s.estimatedInvestment)}
+                  </td>
+                  <td className="py-2.5 px-3 text-center">
+                    {getUrgencyBadge(s.urgency)}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

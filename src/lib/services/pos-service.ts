@@ -14,6 +14,7 @@ export interface ProcessSaleParams {
 
 export interface SaleResult {
   success: boolean;
+  error?: string;
   orderId: string;
   orderNumber: string;
   receiptNumber: string;
@@ -36,11 +37,45 @@ export interface SaleResult {
   }[];
 }
 
+interface RpcSaleItemSnapshot {
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  unit_price: number;
+  subtotal: number;
+}
+
+function buildFailedSaleResult(params: ProcessSaleParams, errorMessage: string): SaleResult {
+  return {
+    success: false,
+    error: errorMessage,
+    orderId: '',
+    orderNumber: '',
+    receiptNumber: '',
+    subtotal: 0,
+    total: 0,
+    amountPaid: params.amountPaid,
+    changeGiven: 0,
+    paymentMethod: params.paymentMethod,
+    receiptType: params.receiptType,
+    customerName: params.customerName || 'Cliente Mostrador',
+    customerDoc: params.customerDoc,
+    cashierName: params.cashierName,
+    issuedAt: new Date().toISOString(),
+    items: [],
+  };
+}
+
 /**
- * Real-time transaction executing atomic sales via Supabase PL/pgSQL process_pos_sale RPC
+ * Real-time transaction executing atomic sales via Supabase PL/pgSQL process_pos_sale RPC.
+ * Never fakes a local sale when the database rejects or fails the transaction.
  */
 export async function processSupabaseSale(params: ProcessSaleParams): Promise<SaleResult> {
   const supabase = createClient();
+
+  if (!params.items || params.items.length === 0) {
+    return buildFailedSaleResult(params, 'El carrito de venta está vacío.');
+  }
 
   const formattedItems = params.items.map((item) => ({
     product_id: item.product.id,
@@ -49,8 +84,8 @@ export async function processSupabaseSale(params: ProcessSaleParams): Promise<Sa
   }));
 
   try {
-    const { data, error } = await supabase.rpc('process_pos_sale', {
-      p_cashier_id: params.cashierId || null,
+    const rpcCall = supabase.rpc('process_pos_sale', {
+      p_cashier_id: null,
       p_customer_name: params.customerName || 'Cliente Mostrador',
       p_customer_doc: params.customerDoc || null,
       p_items: formattedItems,
@@ -59,79 +94,65 @@ export async function processSupabaseSale(params: ProcessSaleParams): Promise<Sa
       p_receipt_type: params.receiptType,
     });
 
-    if (error) {
-      console.warn('Fallback a procesamiento transaccional simulado por falta de credenciales de red:', error.message);
-      return processLocalSale(params);
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(
+        () =>
+          reject(
+            new Error(
+              'Tiempo de espera agotado al registrar la venta (10s). Verifica la conexión.'
+            )
+          ),
+        10000
+      )
+    );
+
+    const { data, error } = await Promise.race([rpcCall, timeout]);
+
+    if (error || !data) {
+      return buildFailedSaleResult(
+        params,
+        error?.message || 'No se pudo registrar la venta en la base de datos.'
+      );
     }
+
+    const serverItems: RpcSaleItemSnapshot[] = Array.isArray(data.items) ? data.items : [];
+    const mappedItems =
+      serverItems.length > 0
+        ? serverItems.map((i) => ({
+            productId: i.product_id,
+            productName: i.product_name,
+            quantity: Number(i.quantity),
+            unitPrice: Number(i.unit_price),
+            subtotal: Number(i.subtotal),
+          }))
+        : params.items.map((i) => ({
+            productId: i.product.id,
+            productName: i.product.name,
+            quantity: i.quantity,
+            unitPrice: i.product.price,
+            subtotal: Number((i.product.price * i.quantity).toFixed(2)),
+          }));
 
     return {
       success: true,
       orderId: data.order_id,
       orderNumber: data.order_number,
       receiptNumber: data.receipt_number,
-      subtotal: data.total,
-      total: data.total,
+      subtotal: Number(data.subtotal ?? data.total),
+      total: Number(data.total),
       amountPaid: params.amountPaid,
-      changeGiven: data.change_given,
+      changeGiven: Number(data.change_given ?? 0),
       paymentMethod: params.paymentMethod,
       receiptType: params.receiptType,
       customerName: params.customerName || 'Cliente Mostrador',
       customerDoc: params.customerDoc,
       cashierName: params.cashierName,
       issuedAt: new Date().toISOString(),
-      items: params.items.map((i) => ({
-        productId: i.product.id,
-        productName: i.product.name,
-        quantity: i.quantity,
-        unitPrice: i.product.price,
-        subtotal: i.product.price * i.quantity,
-      })),
+      items: mappedItems,
     };
-  } catch (err) {
-    console.warn('Conexión remota diferida. Ejecutando transacción local:', err);
-    return processLocalSale(params);
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : 'Error de conexión al procesar la venta POS.';
+    return buildFailedSaleResult(params, message);
   }
-}
-
-export function processLocalSale(params: ProcessSaleParams): SaleResult {
-  const timestamp = new Date();
-  const dateStr = timestamp.toISOString().slice(0, 10).replace(/-/g, '');
-  const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-
-  const orderNumber = `ORD-${dateStr}-${randomSuffix}`;
-  const receiptNumber = `${params.receiptType === 'factura' ? 'FAC' : params.receiptType === 'boleta' ? 'BOL' : 'TKT'}-${dateStr}-${randomSuffix}`;
-
-  let subtotal = 0;
-  const processedItems = params.items.map((item) => {
-    const itemSubtotal = item.product.price * item.quantity;
-    subtotal += itemSubtotal;
-    return {
-      productId: item.product.id,
-      productName: item.product.name,
-      quantity: item.quantity,
-      unitPrice: item.product.price,
-      subtotal: itemSubtotal,
-    };
-  });
-
-  const total = subtotal;
-  const changeGiven = Math.max(0, params.amountPaid - total);
-
-  return {
-    success: true,
-    orderId: `ord-${Date.now()}`,
-    orderNumber,
-    receiptNumber,
-    subtotal,
-    total,
-    amountPaid: params.amountPaid,
-    changeGiven,
-    paymentMethod: params.paymentMethod,
-    receiptType: params.receiptType,
-    customerName: params.customerName?.trim() || 'Cliente Mostrador',
-    customerDoc: params.customerDoc?.trim() || undefined,
-    cashierName: params.cashierName,
-    issuedAt: timestamp.toISOString(),
-    items: processedItems,
-  };
 }

@@ -2,8 +2,8 @@
 
 import { Product } from "@/types";
 import { formatCurrency } from "@/lib/utils";
-import { AlertCircle, Plus, Sparkles } from "lucide-react";
-import Image from "next/image";
+import { AlertCircle, Plus } from "lucide-react";
+import { ProductImage } from "@/components/ui/ProductImage";
 
 interface ProductGridProps {
   products: Product[];
@@ -69,19 +69,12 @@ export function ProductGrid({ products, onAddToCart }: ProductGridProps) {
             {/* Product Image & Info */}
             <div className="flex flex-col items-center text-center my-1 w-full">
               <div className="relative w-24 h-24 sm:w-26 sm:h-26 rounded-lg overflow-hidden bg-slate-100 mb-2 border border-slate-200 group-hover:border-amber-300 transition-colors">
-                {product.image_url ? (
-                  <Image
-                    src={product.image_url}
-                    alt={product.name}
-                    fill
-                    sizes="(max-width: 640px) 96px, 110px"
-                    className="object-cover group-hover:scale-105 transition-transform duration-200"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-slate-100 text-slate-400">
-                    <Sparkles className="w-6 h-6 text-slate-300" />
-                  </div>
-                )}
+                <ProductImage
+                  src={product.image_url}
+                  alt={product.name}
+                  sizes="(max-width: 640px) 96px, 110px"
+                  className="object-cover group-hover:scale-105 transition-transform duration-200"
+                />
               </div>
 
               <h4 className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 leading-tight group-hover:text-amber-700 transition-colors w-full">
