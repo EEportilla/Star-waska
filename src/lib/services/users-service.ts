@@ -1,4 +1,4 @@
-import type { ManagedUser, UserRole } from '@/types';
+import type { DocumentType, ManagedUser, UserRole } from '@/types';
 
 export interface ListUsersResponse {
   success: boolean;
@@ -14,6 +14,15 @@ export interface CreateManagedUserInput {
   phone?: string | null;
   role: UserRole;
   is_active: boolean;
+  can_order?: boolean;
+  document_type?: DocumentType | null;
+  document_number?: string | null;
+  company_name?: string | null;
+  business_type?: string | null;
+  default_address?: string | null;
+  default_district?: string | null;
+  credit_enabled?: boolean;
+  credit_limit?: number;
 }
 
 export interface UpdateManagedUserInput {
@@ -21,6 +30,15 @@ export interface UpdateManagedUserInput {
   phone?: string | null;
   role?: UserRole;
   is_active?: boolean;
+  can_order?: boolean;
+  document_type?: DocumentType | null;
+  document_number?: string | null;
+  company_name?: string | null;
+  business_type?: string | null;
+  default_address?: string | null;
+  default_district?: string | null;
+  credit_enabled?: boolean;
+  credit_limit?: number;
   password?: string;
 }
 

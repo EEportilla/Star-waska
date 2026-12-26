@@ -2,7 +2,7 @@
 
 import type { ManagedUser, UserRole } from "@/types";
 import { ROLE_LABELS } from "@/lib/services/auth-service";
-import { formatDatePeru } from "@/lib/utils";
+import { formatCurrency, formatDatePeru } from "@/lib/utils";
 import {
   ShieldCheck,
   Store,
@@ -14,14 +14,18 @@ import {
   UserX,
   Loader2,
   Users,
+  CheckCircle2,
+  Clock,
 } from "lucide-react";
 
 interface UsersTableProps {
   users: ManagedUser[];
   currentUserId: string | null;
   togglingUserId: string | null;
+  togglingOrderUserId: string | null;
   onEdit: (user: ManagedUser) => void;
   onToggleActive: (user: ManagedUser) => void;
+  onToggleCanOrder: (user: ManagedUser) => void;
 }
 
 const ROLE_BADGE_STYLES: Record<
@@ -62,8 +66,10 @@ export function UsersTable({
   users,
   currentUserId,
   togglingUserId,
+  togglingOrderUserId,
   onEdit,
   onToggleActive,
+  onToggleCanOrder,
 }: UsersTableProps) {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -73,6 +79,7 @@ export function UsersTable({
             <tr>
               <th className="py-3 px-4">Usuario</th>
               <th className="py-3 px-4">Rol & Acceso</th>
+              <th className="py-3 px-4">Ficha B2B / Pedidos</th>
               <th className="py-3 px-4">Teléfono</th>
               <th className="py-3 px-4 text-center">Estado</th>
               <th className="py-3 px-4">Último Acceso</th>
@@ -83,7 +90,7 @@ export function UsersTable({
           <tbody className="divide-y divide-slate-200">
             {users.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-500">
+                <td colSpan={7} className="py-12 text-center text-slate-500">
                   <Users className="w-9 h-9 mx-auto mb-2 text-slate-300" />
                   <p className="font-bold text-slate-700">No se encontraron usuarios</p>
                   <p className="text-xs text-slate-400 mt-0.5">
@@ -94,7 +101,7 @@ export function UsersTable({
             ) : (
               users.map((u) => {
                 const isSelf = currentUserId === u.id;
-                const isBusy = togglingUserId === u.id;
+                const isBusy = togglingUserId === u.id || togglingOrderUserId === u.id;
                 const roleMeta = ROLE_BADGE_STYLES[u.role] || ROLE_BADGE_STYLES.customer;
                 const RoleIcon = roleMeta.icon;
 
@@ -148,6 +155,51 @@ export function UsersTable({
                         <RoleIcon className="w-3.5 h-3.5" />
                         <span>{roleMeta.shortLabel}</span>
                       </span>
+                    </td>
+
+                    {/* Ficha B2B & Casilla Habilitado para Pedir */}
+                    <td className="py-3 px-4">
+                      {u.role === "customer" ? (
+                        <div className="space-y-1.5 min-w-[180px]">
+                          <button
+                            type="button"
+                            onClick={() => onToggleCanOrder(u)}
+                            disabled={isBusy || togglingOrderUserId === u.id}
+                            title="Marcar o desmarcar permiso comercial para realizar pedidos"
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold transition-colors disabled:opacity-50 ${
+                              u.can_order
+                                ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200"
+                                : "bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300"
+                            }`}
+                          >
+                            {togglingOrderUserId === u.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : u.can_order ? (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                            ) : (
+                              <Clock className="w-3.5 h-3.5 text-amber-600" />
+                            )}
+                            <span>{u.can_order ? "Habilitado para pedir" : "Pendiente aprobar"}</span>
+                          </button>
+
+                          {(u.company_name || u.document_number) && (
+                            <p className="text-[11px] text-slate-600 truncate max-w-[220px]">
+                              {u.company_name ? `${u.company_name} · ` : ""}
+                              {u.document_type && u.document_number
+                                ? `${u.document_type.toUpperCase()} ${u.document_number}`
+                                : ""}
+                            </p>
+                          )}
+
+                          {u.credit_enabled && (
+                            <span className="inline-block px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold font-mono">
+                              Crédito 30d: {formatCurrency(u.credit_limit)}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400 italic">Personal interno</span>
+                      )}
                     </td>
 
                     {/* Teléfono */}

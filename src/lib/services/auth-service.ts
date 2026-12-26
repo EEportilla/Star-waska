@@ -84,7 +84,9 @@ export async function signInWithCredentials(
     // Consultar perfil y rol exclusivamente en public.profiles (fail-closed, nunca user_metadata)
     const { data: profileData, error: profileError } = await supabase
       .from('profiles')
-      .select('id, full_name, phone, role, is_active, created_at, updated_at')
+      .select(
+        'id, full_name, phone, role, is_active, can_order, document_type, document_number, company_name, business_type, default_address, default_district, credit_enabled, credit_limit, created_at, updated_at'
+      )
       .eq('id', user.id)
       .single();
 
@@ -146,7 +148,9 @@ export async function getCurrentUserProfile(): Promise<{
 
     const { data: profileData, error: profileError } = await supabase
       .from('profiles')
-      .select('id, full_name, phone, role, is_active, created_at, updated_at')
+      .select(
+        'id, full_name, phone, role, is_active, can_order, document_type, document_number, company_name, business_type, default_address, default_district, credit_enabled, credit_limit, created_at, updated_at'
+      )
       .eq('id', user.id)
       .single();
 

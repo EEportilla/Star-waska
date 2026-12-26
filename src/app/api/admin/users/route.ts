@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import type { ManagedUser, UserRole } from '@/types';
+import type { DocumentType, ManagedUser, UserRole } from '@/types';
 import { requireAdminSession } from '@/lib/supabase/require-admin';
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
+import { roundMoney } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,14 +37,86 @@ function normalizePhone(raw: unknown): { value: string | null; valid: boolean } 
   return { value: trimmed, valid: true };
 }
 
+const PROFILE_SELECT =
+  'id, full_name, phone, role, is_active, can_order, document_type, document_number, company_name, business_type, default_address, default_district, credit_enabled, credit_limit, created_at, updated_at';
+
 interface ProfileRow {
   id: string;
   full_name: string;
   phone: string | null;
   role: UserRole;
   is_active: boolean;
+  can_order: boolean | null;
+  document_type: DocumentType | null;
+  document_number: string | null;
+  company_name: string | null;
+  business_type: string | null;
+  default_address: string | null;
+  default_district: string | null;
+  credit_enabled: boolean | null;
+  credit_limit: number | null;
   created_at: string;
   updated_at: string;
+}
+
+function normalizeOptionalText(raw: unknown, maxLen: number): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, maxLen);
+}
+
+function normalizeDocument(
+  rawType: unknown,
+  rawNumber: unknown
+): { type: DocumentType | null; number: string | null; error: string | null } {
+  const numStr = typeof rawNumber === 'string' ? rawNumber.replace(/\D/g, '') : '';
+  const typeStr = typeof rawType === 'string' ? rawType.trim().toLowerCase() : '';
+
+  if (!typeStr && !numStr) {
+    return { type: null, number: null, error: null };
+  }
+
+  if (typeStr !== 'dni' && typeStr !== 'ruc') {
+    return { type: null, number: null, error: 'El tipo de documento debe ser DNI o RUC.' };
+  }
+
+  if (typeStr === 'dni' && numStr.length !== 8) {
+    return { type: null, number: null, error: 'El DNI debe contener exactamente 8 dígitos numéricos.' };
+  }
+
+  if (typeStr === 'ruc' && numStr.length !== 11) {
+    return { type: null, number: null, error: 'El RUC debe contener exactamente 11 dígitos numéricos.' };
+  }
+
+  return { type: typeStr, number: numStr, error: null };
+}
+
+function mapToManagedUser(
+  profile: ProfileRow,
+  email: string,
+  lastSignInAt: string | null
+): ManagedUser {
+  return {
+    id: profile.id,
+    email: email || 'Sin correo',
+    full_name: profile.full_name || 'Sin nombre',
+    phone: profile.phone ?? null,
+    role: isValidRole(profile.role) ? profile.role : 'customer',
+    is_active: profile.is_active !== false,
+    can_order: profile.can_order === true,
+    document_type: profile.document_type ?? null,
+    document_number: profile.document_number ?? null,
+    company_name: profile.company_name ?? null,
+    business_type: profile.business_type ?? null,
+    default_address: profile.default_address ?? null,
+    default_district: profile.default_district ?? null,
+    credit_enabled: profile.credit_enabled === true,
+    credit_limit: roundMoney(Number(profile.credit_limit ?? 0)),
+    created_at: profile.created_at,
+    updated_at: profile.updated_at,
+    last_sign_in_at: lastSignInAt,
+  };
 }
 
 /**
@@ -64,7 +137,7 @@ export async function GET() {
   try {
     const { data: profilesData, error: profilesError } = await adminClient
       .from('profiles')
-      .select('id, full_name, phone, role, is_active, created_at, updated_at')
+      .select(PROFILE_SELECT)
       .order('created_at', { ascending: false });
 
     if (profilesError) {
@@ -105,17 +178,11 @@ export async function GET() {
 
     const users: ManagedUser[] = ((profilesData || []) as ProfileRow[]).map((profile) => {
       const authMeta = authUserMap.get(profile.id);
-      return {
-        id: profile.id,
-        email: authMeta?.email || 'Sin correo',
-        full_name: profile.full_name || 'Sin nombre',
-        phone: profile.phone ?? null,
-        role: isValidRole(profile.role) ? profile.role : 'customer',
-        is_active: profile.is_active !== false,
-        created_at: profile.created_at,
-        updated_at: profile.updated_at,
-        last_sign_in_at: authMeta?.last_sign_in_at ?? null,
-      };
+      return mapToManagedUser(
+        profile,
+        authMeta?.email || 'Sin correo',
+        authMeta?.last_sign_in_at ?? null
+      );
     });
 
     return NextResponse.json(
@@ -164,7 +231,30 @@ export async function POST(request: Request) {
   if (body.is_active !== undefined && typeof body.is_active !== 'boolean') {
     return NextResponse.json({ error: 'El estado activo debe ser booleano.' }, { status: 400 });
   }
+  if (body.can_order !== undefined && typeof body.can_order !== 'boolean') {
+    return NextResponse.json({ error: 'El permiso para pedir debe ser booleano.' }, { status: 400 });
+  }
+  if (body.credit_enabled !== undefined && typeof body.credit_enabled !== 'boolean') {
+    return NextResponse.json({ error: 'El estado de crédito debe ser booleano.' }, { status: 400 });
+  }
+
   const isActive = body.is_active ?? true;
+  const canOrder = body.can_order ?? true;
+  const creditEnabled = body.credit_enabled ?? false;
+  const creditLimit = roundMoney(Number(body.credit_limit ?? 0));
+  if (!Number.isFinite(creditLimit) || creditLimit < 0) {
+    return NextResponse.json({ error: 'El límite de crédito no puede ser negativo.' }, { status: 400 });
+  }
+
+  const docCheck = normalizeDocument(body.document_type, body.document_number);
+  if (docCheck.error) {
+    return NextResponse.json({ error: docCheck.error }, { status: 400 });
+  }
+
+  const companyName = normalizeOptionalText(body.company_name, 140);
+  const businessType = normalizeOptionalText(body.business_type, 80);
+  const defaultAddress = normalizeOptionalText(body.default_address, 180);
+  const defaultDistrict = normalizeOptionalText(body.default_district, 80);
   const phoneCheck = normalizePhone(body.phone);
 
   if (!rawEmail || rawEmail.length > 254 || !EMAIL_RE.test(rawEmail)) {
@@ -253,11 +343,20 @@ export async function POST(request: Request) {
             phone: phoneCheck.value,
             role: rawRole,
             is_active: isActive,
+            can_order: rawRole === 'customer' ? canOrder : true,
+            document_type: docCheck.type,
+            document_number: docCheck.number,
+            company_name: companyName,
+            business_type: businessType,
+            default_address: defaultAddress,
+            default_district: defaultDistrict,
+            credit_enabled: rawRole === 'customer' ? creditEnabled : false,
+            credit_limit: rawRole === 'customer' && creditEnabled ? creditLimit : 0,
             updated_at: nowIso,
           },
           { onConflict: 'id' }
         )
-        .select('id, full_name, phone, role, is_active, created_at, updated_at')
+        .select(PROFILE_SELECT)
         .single();
 
       if (profileError || !profileData) {
@@ -279,18 +378,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const profileRow = savedProfile;
-    const managedUser: ManagedUser = {
-      id: profileRow.id,
-      email: createdAuth.user.email || rawEmail,
-      full_name: profileRow.full_name,
-      phone: profileRow.phone ?? null,
-      role: profileRow.role,
-      is_active: profileRow.is_active,
-      created_at: profileRow.created_at,
-      updated_at: profileRow.updated_at,
-      last_sign_in_at: createdAuth.user.last_sign_in_at || null,
-    };
+    const managedUser = mapToManagedUser(
+      savedProfile,
+      createdAuth.user.email || rawEmail,
+      createdAuth.user.last_sign_in_at || null
+    );
 
     return NextResponse.json({ user: managedUser }, { status: 201 });
   } catch (err) {

@@ -8,12 +8,23 @@ export type PaymentMethod = 'cash' | 'yape' | 'plin' | 'card' | 'bank_transfer' 
 
 export type ReceiptType = 'ticket' | 'boleta' | 'factura';
 
+export type DocumentType = 'dni' | 'ruc';
+
 export interface Profile {
   id: string;
   full_name: string;
   phone?: string | null;
   role: UserRole;
   is_active: boolean;
+  can_order?: boolean;
+  document_type?: DocumentType | null;
+  document_number?: string | null;
+  company_name?: string | null;
+  business_type?: string | null;
+  default_address?: string | null;
+  default_district?: string | null;
+  credit_enabled?: boolean;
+  credit_limit?: number;
   created_at: string;
   updated_at: string;
 }
@@ -25,6 +36,15 @@ export interface ManagedUser {
   phone: string | null;
   role: UserRole;
   is_active: boolean;
+  can_order: boolean;
+  document_type: DocumentType | null;
+  document_number: string | null;
+  company_name: string | null;
+  business_type: string | null;
+  default_address: string | null;
+  default_district: string | null;
+  credit_enabled: boolean;
+  credit_limit: number;
   created_at: string;
   updated_at: string;
   last_sign_in_at: string | null;
@@ -44,6 +64,7 @@ export interface StoreSettings {
   store_lat: number;
   store_lng: number;
   free_delivery_min_amount: number;
+  require_client_approval: boolean;
   updated_at?: string;
 }
 
