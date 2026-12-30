@@ -14,8 +14,8 @@ export interface DistrictOption {
 /**
  * Tarifario oficial por distrito (sincronizado con RPC create_delivery_order en PostgreSQL)
  */
-export const HUANCAYO_DISTRICTS: readonly DistrictOption[] = [
-  { name: 'Huancayo Centro', fee: 5.0, lat: -12.0683, lng: -75.2104 },
+export const DEFAULT_DISTRICTS: readonly DistrictOption[] = [
+  { name: 'Zona Centro', fee: 5.0, lat: -12.0683, lng: -75.2104 },
   { name: 'El Tambo', fee: 6.0, lat: -12.0532, lng: -75.2215 },
   { name: 'Chilca', fee: 6.0, lat: -12.0825, lng: -75.2048 },
   { name: 'Pilcomayo', fee: 8.0, lat: -12.0450, lng: -75.2530 },
@@ -44,8 +44,8 @@ export function computeProductPricing(unitPrice: number): {
 }
 
 export function getDistrictDeliveryFee(districtName: string): number {
-  const match = HUANCAYO_DISTRICTS.find((d) => d.name === districtName.trim());
-  return match ? match.fee : HUANCAYO_DISTRICTS[0].fee;
+  const match = DEFAULT_DISTRICTS.find((d) => d.name === districtName.trim());
+  return match ? match.fee : DEFAULT_DISTRICTS[0].fee;
 }
 
 /**

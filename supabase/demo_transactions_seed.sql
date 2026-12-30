@@ -289,7 +289,7 @@ BEGIN
     VALUES (v_ord, 'yape', 151.90, 0, 'YAPE-DEL-8821', 'completed', v_ts + interval '25 minutes');
 
     INSERT INTO public.deliveries (order_id, driver_id, recipient_name, recipient_phone, delivery_address, delivery_notes, status, assigned_at, picked_up_at, delivered_at, created_at)
-    VALUES (v_ord, v_driver_id, 'María Cliente B2B', '978112233', 'Av. Giráldez 480, Huancayo', 'Frente al parque Constitución, portón negro', 'delivered', v_ts + interval '5 minutes', v_ts + interval '12 minutes', v_ts + interval '25 minutes', v_ts);
+    VALUES (v_ord, v_driver_id, 'María Cliente B2B', '978112233', 'Av. Giráldez 480', 'Frente al parque Constitución, portón negro', 'delivered', v_ts + interval '5 minutes', v_ts + interval '12 minutes', v_ts + interval '25 minutes', v_ts);
 
     INSERT INTO public.receipts (order_id, receipt_number, receipt_type, customer_doc, customer_name, snapshot_data, issued_at)
     VALUES (
@@ -326,7 +326,7 @@ BEGIN
     VALUES (v_ord, 'bank_transfer', 434.00, 0, 'BBVA-992014', 'completed', v_ts + interval '35 minutes');
 
     INSERT INTO public.deliveries (order_id, driver_id, recipient_name, recipient_phone, delivery_address, delivery_notes, status, assigned_at, picked_up_at, delivered_at, created_at)
-    VALUES (v_ord, v_driver_id, 'Bodega San Carlos EIRL', '964223344', 'Av. San Carlos 1420, Huancayo', 'Entregar en puerta de almacén lateral', 'delivered', v_ts + interval '6 minutes', v_ts + interval '15 minutes', v_ts + interval '35 minutes', v_ts);
+    VALUES (v_ord, v_driver_id, 'Bodega San Carlos EIRL', '964223344', 'Av. San Carlos 1420', 'Entregar en puerta de almacén lateral', 'delivered', v_ts + interval '6 minutes', v_ts + interval '15 minutes', v_ts + interval '35 minutes', v_ts);
 
     INSERT INTO public.receipts (order_id, receipt_number, receipt_type, customer_doc, customer_name, snapshot_data, issued_at)
     VALUES (
@@ -377,7 +377,7 @@ BEGIN
     VALUES (v_ord, 'yape', 107.00, 0, 'pending', v_ts);
 
     INSERT INTO public.deliveries (order_id, driver_id, recipient_name, recipient_phone, delivery_address, delivery_notes, status, assigned_at, created_at)
-    VALUES (v_ord, v_driver_id, 'Valeria Campos Ríos', '964110022', 'Av. Ferrocarril 1105, Huancayo', 'Enviar las cervezas bien heladas por favor', 'preparing', now() - interval '4 minutes', v_ts);
+    VALUES (v_ord, v_driver_id, 'Valeria Campos Ríos', '964110022', 'Av. Ferrocarril 1105', 'Enviar las cervezas bien heladas por favor', 'preparing', now() - interval '4 minutes', v_ts);
 
     -- SIM-DEL-005 (hace 5 min — PENDIENTE sin motorizado, listo para asignar; Chilca = S/ 6.00)
     v_ts := now() - interval '5 minutes';
@@ -410,7 +410,7 @@ BEGIN
     VALUES (v_ord, 'cash', 124.00, 0, 'failed', v_ts);
 
     INSERT INTO public.deliveries (order_id, driver_id, recipient_name, recipient_phone, delivery_address, delivery_notes, status, created_at)
-    VALUES (v_ord, NULL, 'Pedido Cancelado Demo', '999000111', 'Jr. Puno 240, Huancayo', 'Cliente reprogramó para mañana', 'cancelled', v_ts);
+    VALUES (v_ord, NULL, 'Pedido Cancelado Demo', '999000111', 'Jr. Puno 240', 'Cliente reprogramó para mañana', 'cancelled', v_ts);
 
     -- ==========================================================================
     -- 4. TRAZABILIDAD KARDEX Y STOCK CRÍTICO REALISTA PARA ALERTAS / REPOSICIÓN

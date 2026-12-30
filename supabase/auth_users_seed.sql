@@ -221,7 +221,7 @@ BEGIN
         (v_admin_id, 'Efraín Portilla', '987654321', 'admin', true, true, NULL, NULL, NULL, NULL, NULL, NULL, false, 0),
         (v_cashier_id, 'Carlos Cajero (Mostrador 01)', '987654322', 'cashier', true, true, NULL, NULL, NULL, NULL, NULL, NULL, false, 0),
         (v_driver_id, 'Jorge Quispe (Motorizado 01)', '954321987', 'driver', true, true, NULL, NULL, NULL, NULL, NULL, NULL, false, 0),
-        (v_customer_id, 'María Cliente B2B', '978112233', 'customer', true, true, 'ruc', '20568941231', 'Bodega San Carlos E.I.R.L.', 'Bodega / Minimarket', 'Av. Giráldez 480', 'Huancayo Centro', true, 1500.00)
+        (v_customer_id, 'María Cliente B2B', '978112233', 'customer', true, true, 'ruc', '20568941231', 'Bodega San Carlos E.I.R.L.', 'Bodega / Minimarket', 'Av. Giráldez 480', 'Zona Centro', true, 1500.00)
     ON CONFLICT (id) DO UPDATE SET
         full_name = EXCLUDED.full_name,
         role = EXCLUDED.role,

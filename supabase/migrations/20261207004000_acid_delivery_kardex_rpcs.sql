@@ -214,7 +214,7 @@ BEGIN
 
     v_clean_district := TRIM(COALESCE(p_district, ''));
     v_delivery_fee := CASE v_clean_district
-        WHEN 'Huancayo Centro' THEN 5.00
+        WHEN 'Zona Centro' THEN 5.00
         WHEN 'El Tambo' THEN 6.00
         WHEN 'Chilca' THEN 6.00
         WHEN 'Pilcomayo' THEN 8.00

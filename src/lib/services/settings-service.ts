@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
 import type { DeliveryZone, StoreSettings } from '@/types';
-import { HUANCAYO_DISTRICTS, roundMoney } from '@/lib/pricing';
+import { DEFAULT_DISTRICTS, roundMoney } from '@/lib/pricing';
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   id: 1,
@@ -11,7 +11,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   phone: '+51 964 123 456',
   whatsapp: '51964123456',
   address: 'Av. San Carlos 1980',
-  city: 'Huancayo, Perú',
+  city: 'Perú',
   opening_hours: 'Lun - Dom: 10:00 AM - 11:30 PM',
   store_lat: -12.0683,
   store_lng: -75.2104,
@@ -19,7 +19,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   require_client_approval: true,
 };
 
-export const DEFAULT_DELIVERY_ZONES: DeliveryZone[] = HUANCAYO_DISTRICTS.map((d, idx) => ({
+export const DEFAULT_DELIVERY_ZONES: DeliveryZone[] = DEFAULT_DISTRICTS.map((d, idx) => ({
   id: `default-zone-${idx + 1}`,
   name: d.name,
   fee: d.fee,

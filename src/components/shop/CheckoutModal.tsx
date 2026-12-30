@@ -75,7 +75,7 @@ export function CheckoutModal({
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [district, setDistrict] = useState(activeZones[0]?.name || "Huancayo Centro");
+  const [district, setDistrict] = useState(activeZones[0]?.name || "Zona Centro");
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [amountToPayWith, setAmountToPayWith] = useState<string>("");
@@ -280,7 +280,7 @@ export function CheckoutModal({
                       required={isCorporate}
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="Inversiones & Eventos Huancayo S.A.C."
+                      placeholder="Inversiones & Eventos del Perú S.A.C."
                       className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>

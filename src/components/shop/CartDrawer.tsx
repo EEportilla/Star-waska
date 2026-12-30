@@ -182,7 +182,7 @@ export function CartDrawer({
                 <div className="flex justify-between items-center text-slate-600">
                   <span className="flex items-center gap-1">
                     <Truck className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Flete en Furgón (Huancayo):</span>
+                    <span>Envío / Flete Local:</span>
                   </span>
                   <span className="font-semibold text-slate-900 font-mono">{formatCurrency(deliveryFee)}</span>
                 </div>

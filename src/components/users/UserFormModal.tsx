@@ -520,7 +520,7 @@ export function UserFormModal({
                     maxLength={80}
                     value={defaultDistrict}
                     onChange={(e) => setDefaultDistrict(e.target.value)}
-                    placeholder="Ej. Huancayo Centro"
+                    placeholder="Ej. Zona Centro"
                     className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900"
                   />
                 </div>

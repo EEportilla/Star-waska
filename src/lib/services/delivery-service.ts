@@ -511,7 +511,7 @@ export async function getPublicOrderTracking(
       store: {
         business_name: String(storeObj.business_name || 'StarWaska'),
         address: String(storeObj.address || 'Av. San Carlos 1980'),
-        city: String(storeObj.city || 'Huancayo, Perú'),
+        city: String(storeObj.city || 'Perú'),
         whatsapp: String(storeObj.whatsapp || ''),
         phone: String(storeObj.phone || ''),
         store_lat: Number(storeObj.store_lat ?? -12.0683),
