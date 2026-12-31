@@ -15,7 +15,8 @@ import {
 import { getProducts, getCategories } from "@/lib/services/catalog-service";
 import { getCurrentUserProfile } from "@/lib/services/auth-service";
 import { getActiveDeliveryOrders } from "@/lib/services/delivery-service";
-import { Category, Order, Product } from "@/types";
+import { getCashShiftsHistory } from "@/lib/services/cash-shift-service";
+import { CashShiftRecord, Category, Order, Product } from "@/types";
 import { ReportsHeader } from "@/components/reports/ReportsHeader";
 import { CashRegisterShiftCard } from "@/components/reports/CashRegisterShiftCard";
 import { ProductRotationTable } from "@/components/reports/ProductRotationTable";
@@ -36,6 +37,7 @@ export default function ReportsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [deliveries, setDeliveries] = useState<Order[]>([]);
+  const [cashShifts, setCashShifts] = useState<CashShiftRecord[]>([]);
   const [activeUserName, setActiveUserName] = useState<string | undefined>(undefined);
   const [isLoadingPeriod, setIsLoadingPeriod] = useState(true);
   const [notification, setNotification] = useState<string | null>(null);
@@ -60,17 +62,19 @@ export default function ReportsPage() {
     let isMounted = true;
     async function loadInitialContext() {
       try {
-        const [fetchedProducts, fetchedCategories, fetchedDeliveries, userSession] =
+        const [fetchedProducts, fetchedCategories, fetchedDeliveries, fetchedShifts, userSession] =
           await Promise.all([
             getProducts({ includeCost: true, allowMockFallback: false }),
             getCategories({ allowMockFallback: false }),
             getActiveDeliveryOrders(100),
+            getCashShiftsHistory(30),
             getCurrentUserProfile(),
           ]);
         if (!isMounted) return;
         setProducts(fetchedProducts);
         setCategories(fetchedCategories);
         setDeliveries(fetchedDeliveries);
+        setCashShifts(fetchedShifts);
         const resolvedName =
           userSession.profile?.full_name || userSession.user?.email?.split("@")[0];
         setActiveUserName(resolvedName);
@@ -206,7 +210,9 @@ export default function ReportsPage() {
         )}
 
         {/* Tab 1: Summary / Cash Register Shift Closeout */}
-        {activeTab === "summary" && <CashRegisterShiftCard report={shiftReport} />}
+        {activeTab === "summary" && (
+          <CashRegisterShiftCard report={shiftReport} cashShifts={cashShifts} />
+        )}
 
         {/* Tab 2: Brand & Product Rotation Ranking */}
         {activeTab === "rotation" && <ProductRotationTable rotationItems={rotationItems} />}

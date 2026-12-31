@@ -1,6 +1,7 @@
 "use client";
 
 import { ShiftReport } from "@/lib/services/reporting-service";
+import type { CashShiftRecord } from "@/types";
 import { formatCurrency, formatDatePeru } from "@/lib/utils";
 import {
   Coins,
@@ -12,13 +13,20 @@ import {
   UserCheck,
   DollarSign,
   Landmark,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
 interface CashRegisterShiftCardProps {
   report: ShiftReport;
+  cashShifts?: CashShiftRecord[];
 }
 
-export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
+export function CashRegisterShiftCard({
+  report,
+  cashShifts = [],
+}: CashRegisterShiftCardProps) {
   return (
     <div className="space-y-6">
       {/* 4 Financial KPI Cards */}
@@ -227,6 +235,153 @@ export function CashRegisterShiftCard({ report }: CashRegisterShiftCardProps) {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Historial Formal de Aperturas y Arqueos de Caja */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-amber-600" />
+            <h3 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wide">
+              Historial de Turnos y Arqueos de Caja
+            </h3>
+          </div>
+          <span className="text-xs text-slate-500 font-semibold">
+            {cashShifts.length} {cashShifts.length === 1 ? "turno registrado" : "turnos registrados"}
+          </span>
+        </div>
+
+        {cashShifts.length === 0 ? (
+          <div className="p-8 text-center text-xs text-slate-500">
+            Aún no se han registrado aperturas o cierres de caja en este entorno. Abre tu primer turno desde <strong>/pos</strong>.
+          </div>
+        ) : (
+          <>
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden divide-y divide-slate-200">
+              {cashShifts.map((shift) => {
+                const diff = shift.cash_difference ?? 0;
+                return (
+                  <div key={shift.id} className="p-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-slate-900">{shift.cashier_name}</span>
+                      {shift.status === "open" ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          Abierto
+                        </span>
+                      ) : diff === 0 ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          Cuadrado
+                        </span>
+                      ) : diff > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-900 border border-sky-200 font-mono">
+                          Sobrante +{formatCurrency(diff)}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200 font-mono">
+                          Faltante {formatCurrency(diff)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Inicio: {formatDatePeru(shift.opened_at)}
+                      {shift.closed_at ? ` • Cierre: ${formatDatePeru(shift.closed_at)}` : ""}
+                    </p>
+                    <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div>
+                        <span className="text-[10px] text-slate-500 block">Fondo</span>
+                        <span className="font-mono font-bold text-slate-900">{formatCurrency(shift.opening_cash)}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-500 block">Esperado</span>
+                        <span className="font-mono font-bold text-amber-800">{formatCurrency(shift.expected_cash)}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-500 block">Contado</span>
+                        <span className="font-mono font-black text-slate-900">
+                          {shift.counted_cash !== null ? formatCurrency(shift.counted_cash) : "—"}
+                        </span>
+                      </div>
+                    </div>
+                    {shift.closing_notes && (
+                      <p className="text-[11px] text-slate-500 italic">Nota: {shift.closing_notes}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-100 text-slate-600 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200">
+                  <tr>
+                    <th className="py-2.5 px-4">Cajero</th>
+                    <th className="py-2.5 px-3">Apertura / Cierre (Perú)</th>
+                    <th className="py-2.5 px-3 text-right">Fondo Inicial</th>
+                    <th className="py-2.5 px-3 text-right">Efectivo Neto</th>
+                    <th className="py-2.5 px-3 text-right">Esperado</th>
+                    <th className="py-2.5 px-3 text-right">Contado</th>
+                    <th className="py-2.5 px-4 text-center">Diferencia / Estado</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {cashShifts.map((shift) => {
+                    const diff = shift.cash_difference ?? 0;
+                    return (
+                      <tr key={shift.id} className="hover:bg-slate-50">
+                        <td className="py-2.5 px-4 font-bold text-slate-900">
+                          {shift.cashier_name}
+                          <span className="block text-[10px] font-normal text-slate-500">
+                            {shift.orders_count} {shift.orders_count === 1 ? "venta" : "ventas"} POS
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-[11px] text-slate-600">
+                          <span className="block font-medium">{formatDatePeru(shift.opened_at)}</span>
+                          <span className="block text-slate-400">
+                            {shift.closed_at ? `Cierre: ${formatDatePeru(shift.closed_at)}` : "En curso..."}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono">{formatCurrency(shift.opening_cash)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono text-emerald-700 font-semibold">
+                          {formatCurrency(shift.sales_cash_net)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                          {formatCurrency(shift.expected_cash)}
+                        </td>
+                        <td className="py-2.5 px-3 text-right font-mono font-black text-slate-900">
+                          {shift.counted_cash !== null ? formatCurrency(shift.counted_cash) : "—"}
+                        </td>
+                        <td className="py-2.5 px-4 text-center">
+                          {shift.status === "open" ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              Turno Abierto
+                            </span>
+                          ) : diff === 0 ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                              Cuadrado
+                            </span>
+                          ) : diff > 0 ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-900 border border-sky-200 font-mono">
+                              <AlertCircle className="w-3 h-3" />
+                              +{formatCurrency(diff)}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200 font-mono">
+                              <AlertCircle className="w-3 h-3" />
+                              {formatCurrency(diff)}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

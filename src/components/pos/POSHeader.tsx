@@ -10,7 +10,9 @@ import {
   Clock, 
   UserCheck, 
   Store,
-  Sparkles
+  Sparkles,
+  Lock,
+  LockOpen,
 } from "lucide-react";
 import { formatDatePeru } from "@/lib/utils";
 
@@ -19,6 +21,9 @@ interface POSHeaderProps {
   onSearchChange: (query: string) => void;
   onBarcodeScan: (barcode: string) => void;
   onOpenCameraScanner?: () => void;
+  hasOpenShift?: boolean;
+  isShiftLoading?: boolean;
+  onOpenShiftModal?: (mode: "open" | "close") => void;
   cashierName?: string;
 }
 
@@ -27,6 +32,9 @@ export function POSHeader({
   onSearchChange,
   onBarcodeScan,
   onOpenCameraScanner,
+  hasOpenShift = false,
+  isShiftLoading = false,
+  onOpenShiftModal,
   cashierName = "Efraín Portilla (Cajero 01)",
 }: POSHeaderProps) {
   const [currentTime, setCurrentTime] = useState<string>("");
@@ -68,9 +76,38 @@ export function POSHeader({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-slate-900 text-sm sm:text-base tracking-tight truncate">StarWaska POS</span>
-              <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
-                Turno Abierto
-              </span>
+              {!isShiftLoading && onOpenShiftModal ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenShiftModal(hasOpenShift ? "close" : "open")}
+                  className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded border flex items-center gap-1 flex-shrink-0 transition-colors ${
+                    hasOpenShift
+                      ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200"
+                      : "bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300"
+                  }`}
+                  title={
+                    hasOpenShift
+                      ? "Clic para realizar arqueo y cierre de caja"
+                      : "Clic para abrir turno de caja"
+                  }
+                >
+                  {hasOpenShift ? (
+                    <>
+                      <Lock className="w-2.5 h-2.5" />
+                      <span>Cerrar Caja</span>
+                    </>
+                  ) : (
+                    <>
+                      <LockOpen className="w-2.5 h-2.5" />
+                      <span>Abrir Caja</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 flex-shrink-0">
+                  Verificando...
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-3 text-xs text-slate-500 font-medium">
               <span className="flex items-center gap-1 min-w-0">

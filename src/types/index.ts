@@ -235,3 +235,45 @@ export interface CartItem {
   quantity: number;
   unit_type?: 'unit' | 'case';
 }
+
+export type CashShiftStatus = 'open' | 'closed';
+
+export interface ActiveCashShiftSummary {
+  id: string;
+  cashier_id: string;
+  status: 'open';
+  opened_at: string;
+  opening_cash: number;
+  opening_notes: string | null;
+  sales_cash_received: number;
+  sales_cash_change: number;
+  sales_cash_net: number;
+  sales_digital_total: number;
+  sales_card_total: number;
+  sales_total: number;
+  orders_count: number;
+  expected_cash: number;
+}
+
+export interface CashShiftRecord {
+  id: string;
+  cashier_id: string;
+  cashier_name: string;
+  closed_by: string | null;
+  status: CashShiftStatus;
+  opened_at: string;
+  closed_at: string | null;
+  opening_cash: number;
+  sales_cash_received: number;
+  sales_cash_change: number;
+  sales_cash_net: number;
+  sales_digital_total: number;
+  sales_card_total: number;
+  sales_total: number;
+  orders_count: number;
+  expected_cash: number;
+  counted_cash: number | null;
+  cash_difference: number | null;
+  opening_notes: string | null;
+  closing_notes: string | null;
+}

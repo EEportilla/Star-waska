@@ -1,9 +1,18 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
-import { Product, Category, CartItem, PaymentMethod, ReceiptType } from "@/types";
+import {
+  Product,
+  Category,
+  CartItem,
+  PaymentMethod,
+  ReceiptType,
+  ActiveCashShiftSummary,
+} from "@/types";
 import type { BarcodeScanFeedback } from "@/components/ui/BarcodeScannerModal";
+import { CashShiftModal } from "@/components/pos/CashShiftModal";
+import { getActiveCashShift } from "@/lib/services/cash-shift-service";
 
 const BarcodeScannerModal = dynamic(
   () =>
@@ -65,6 +74,25 @@ export default function POSPage() {
   const [isMobileCartOpen, setIsMobileCartOpen] = useState<boolean>(false);
   const [lastSaleResult, setLastSaleResult] = useState<SaleResult | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
+
+  // Estado del Turno de Caja (Apertura / Arqueo / Cierre)
+  const [activeShift, setActiveShift] = useState<ActiveCashShiftSummary | null>(null);
+  const [isShiftLoading, setIsShiftLoading] = useState<boolean>(true);
+  const [shiftModalMode, setShiftModalMode] = useState<"open" | "close" | null>(null);
+
+  const refreshActiveShift = useCallback(async () => {
+    const res = await getActiveCashShift();
+    if (res.error) {
+      triggerToast(`⚠️ ${res.error}`);
+    } else {
+      setActiveShift(res.hasOpenShift ? res.shift : null);
+    }
+    setIsShiftLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void refreshActiveShift();
+  }, [refreshActiveShift]);
 
   // Quick toast banner
   const triggerToast = (msg: string) => {
@@ -229,6 +257,7 @@ export default function POSPage() {
       setIsPaymentModalOpen(false);
       setPaymentError(null);
       setLastSaleResult(saleResult);
+      void refreshActiveShift();
     } finally {
       isProcessingSaleRef.current = false;
       setIsProcessingSale(false);
@@ -248,6 +277,27 @@ export default function POSPage() {
 
   const totalItemsCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
+  const handleRequestOpenPayment = () => {
+    if (isShiftLoading) {
+      triggerToast("Verificando estado del turno de caja...");
+      return;
+    }
+    if (!activeShift) {
+      triggerToast("Abre tu turno de caja primero para registrar ventas en mostrador.");
+      setShiftModalMode("open");
+      return;
+    }
+    setPaymentError(null);
+    setIsPaymentModalOpen(true);
+  };
+
+  const handleOpenShiftModal = async (mode: "open" | "close") => {
+    if (mode === "close") {
+      await refreshActiveShift();
+    }
+    setShiftModalMode(mode);
+  };
+
   return (
     <div className="flex flex-col min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden bg-slate-50 text-slate-900">
       {/* POS Top Bar */}
@@ -256,8 +306,27 @@ export default function POSPage() {
         onSearchChange={setSearchQuery}
         onBarcodeScan={handleBarcodeScan}
         onOpenCameraScanner={() => setIsCameraScannerOpen(true)}
+        hasOpenShift={Boolean(activeShift)}
+        isShiftLoading={isShiftLoading}
+        onOpenShiftModal={handleOpenShiftModal}
         cashierName={cashierName}
       />
+
+      {/* Aviso de Caja Cerrada */}
+      {!isShiftLoading && !activeShift && (
+        <div className="bg-amber-50 border-b border-amber-200 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-amber-900">
+            Tu turno de caja aún no está abierto. Registra el fondo inicial de sencillo para empezar a cobrar.
+          </span>
+          <button
+            type="button"
+            onClick={() => setShiftModalMode("open")}
+            className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-sm transition-colors"
+          >
+            Abrir Turno de Caja
+          </button>
+        </div>
+      )}
 
       {/* Floating Notification */}
       {notification && (
@@ -303,10 +372,7 @@ export default function POSPage() {
             onUpdateQuantity={handleUpdateQuantity}
             onRemoveItem={handleRemoveItem}
             onClearCart={handleClearCart}
-            onOpenPaymentModal={() => {
-              setPaymentError(null);
-              setIsPaymentModalOpen(true);
-            }}
+            onOpenPaymentModal={handleRequestOpenPayment}
           />
         </div>
       </div>
@@ -358,8 +424,7 @@ export default function POSPage() {
               onCloseMobile={() => setIsMobileCartOpen(false)}
               onOpenPaymentModal={() => {
                 setIsMobileCartOpen(false);
-                setPaymentError(null);
-                setIsPaymentModalOpen(true);
+                handleRequestOpenPayment();
               }}
             />
           </div>
@@ -396,6 +461,19 @@ export default function POSPage() {
         title="Escáner POS en Vivo"
         subtitle="Apunta al código de barras para sumar productos al carrito"
         continuous={true}
+      />
+
+      {/* Modal de Apertura / Arqueo y Cierre de Caja */}
+      <CashShiftModal
+        isOpen={shiftModalMode !== null}
+        mode={shiftModalMode || "open"}
+        activeShift={activeShift}
+        cashierName={cashierName}
+        onClose={() => setShiftModalMode(null)}
+        onShiftUpdated={async (msg) => {
+          await refreshActiveShift();
+          triggerToast(msg);
+        }}
       />
     </div>
   );
