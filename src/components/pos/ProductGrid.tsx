@@ -24,7 +24,7 @@ export function ProductGrid({ products, onAddToCart }: ProductGridProps) {
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-3 select-none overflow-y-auto pr-1">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 gap-2.5 sm:gap-3 select-none lg:overflow-y-auto lg:pr-1">
       {products.map((product) => {
         const isOutOfStock = product.current_stock <= 0;
         const isLowStock = !isOutOfStock && product.current_stock <= product.min_stock_alert;
@@ -35,7 +35,7 @@ export function ProductGrid({ products, onAddToCart }: ProductGridProps) {
             type="button"
             disabled={isOutOfStock}
             onClick={() => onAddToCart(product)}
-            className={`group relative flex flex-col justify-between p-3 rounded-xl border text-left transition-all duration-150 shadow-sm ${
+            className={`group relative flex flex-col justify-between p-2.5 sm:p-3 rounded-xl border text-left transition-all duration-150 shadow-sm ${
               isOutOfStock
                 ? "bg-slate-100/60 border-slate-200 opacity-60 cursor-not-allowed"
                 : "bg-white hover:bg-slate-50/80 border-slate-200 hover:border-amber-500/80 hover:shadow-md active:scale-[0.98]"
@@ -60,7 +60,7 @@ export function ProductGrid({ products, onAddToCart }: ProductGridProps) {
               </span>
 
               {product.barcode && (
-                <span className="text-[10px] font-mono text-slate-400 truncate max-w-[70px]">
+                <span className="hidden sm:inline text-[10px] font-mono text-slate-400 truncate max-w-[70px]">
                   {product.barcode}
                 </span>
               )}
@@ -68,7 +68,7 @@ export function ProductGrid({ products, onAddToCart }: ProductGridProps) {
 
             {/* Product Image & Info */}
             <div className="flex flex-col items-center text-center my-1 w-full">
-              <div className="relative w-24 h-24 sm:w-26 sm:h-26 rounded-lg overflow-hidden bg-slate-100 mb-2 border border-slate-200 group-hover:border-amber-300 transition-colors">
+              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden bg-slate-100 mb-2 border border-slate-200 group-hover:border-amber-300 transition-colors">
                 <ProductImage
                   src={product.image_url}
                   alt={product.name}

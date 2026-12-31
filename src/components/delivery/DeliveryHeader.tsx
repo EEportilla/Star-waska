@@ -72,7 +72,7 @@ export function DeliveryHeader({
             onClick={() => onSelectTab("panel")}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               activeTab === "panel"
-                ? "bg-white text-slate-900 shadow-xs"
+                ? "bg-white text-slate-900 shadow-sm"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -83,7 +83,7 @@ export function DeliveryHeader({
             onClick={() => onSelectTab("tracking")}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === "tracking"
-                ? "bg-white text-purple-700 shadow-xs"
+                ? "bg-white text-purple-700 shadow-sm"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -95,7 +95,7 @@ export function DeliveryHeader({
 
       {/* Status Bar & Search Filter (Only in Panel mode) */}
       {activeTab === "panel" && (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
           {/* Status Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
             {statusTabs.map((tab) => {
@@ -107,14 +107,14 @@ export function DeliveryHeader({
                   onClick={() => onSelectStatus(tab.id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all border ${
                     isSelected
-                      ? "bg-purple-600 text-white border-purple-600 shadow-xs"
+                      ? "bg-purple-600 text-white border-purple-600 shadow-sm"
                       : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{tab.label}</span>
                   <span
-                    className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                    className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
                       isSelected
                         ? "bg-white text-purple-900 font-black"
                         : "bg-slate-200 text-slate-700 font-bold"
@@ -128,7 +128,7 @@ export function DeliveryHeader({
           </div>
 
           {/* Search input */}
-          <div className="relative flex-1 min-w-[220px] max-w-xs">
+          <div className="relative w-full sm:flex-1 sm:max-w-xs">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"

@@ -9,7 +9,8 @@ import {
   ShoppingCart, 
   User, 
   FileText, 
-  CreditCard 
+  CreditCard,
+  X,
 } from "lucide-react";
 
 interface CartPanelProps {
@@ -22,6 +23,7 @@ interface CartPanelProps {
   onRemoveItem: (productId: string) => void;
   onClearCart: () => void;
   onOpenPaymentModal: () => void;
+  onCloseMobile?: () => void;
 }
 
 export function CartPanel({
@@ -34,6 +36,7 @@ export function CartPanel({
   onRemoveItem,
   onClearCart,
   onOpenPaymentModal,
+  onCloseMobile,
 }: CartPanelProps) {
   const subtotal = items.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
   const totalItemsCount = items.reduce((acc, item) => acc + item.quantity, 0);
@@ -55,17 +58,29 @@ export function CartPanel({
           </div>
         </div>
 
-        {items.length > 0 && (
-          <button
-            type="button"
-            onClick={onClearCart}
-            className="text-xs text-rose-700 hover:text-rose-800 flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors font-semibold"
-            title="Vaciar Orden"
-          >
-            <Trash2 className="w-3 h-3" />
-            <span>Vaciar</span>
-          </button>
-        )}
+        <div className="flex items-center gap-1.5">
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearCart}
+              className="text-xs text-rose-700 hover:text-rose-800 flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-rose-50 hover:bg-rose-100 border border-rose-200 transition-colors font-semibold"
+              title="Vaciar Orden"
+            >
+              <Trash2 className="w-3 h-3" />
+              <span>Vaciar</span>
+            </button>
+          )}
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Cerrar orden de mostrador"
+              className="lg:hidden p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Customer Quick Data */}
@@ -127,24 +142,26 @@ export function CartPanel({
               </div>
 
               {/* Counter Buttons */}
-              <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-slate-200 shadow-sm">
+              <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
                 <button
                   type="button"
+                  aria-label={`Disminuir cantidad de ${item.product.name}`}
                   onClick={() => onUpdateQuantity(item.product.id, -1)}
-                  className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
+                  className="w-8 h-8 sm:w-6 sm:h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
                 >
-                  <Minus className="w-2.5 h-2.5" />
+                  <Minus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                 </button>
-                <span className="w-5 text-center text-xs font-bold text-slate-900 font-mono">
+                <span className="w-6 text-center text-xs font-bold text-slate-900 font-mono">
                   {item.quantity}
                 </span>
                 <button
                   type="button"
+                  aria-label={`Aumentar cantidad de ${item.product.name}`}
                   disabled={item.quantity >= item.product.current_stock}
                   onClick={() => onUpdateQuantity(item.product.id, 1)}
-                  className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 flex items-center justify-center transition-colors"
+                  className="w-8 h-8 sm:w-6 sm:h-6 rounded-md bg-slate-100 hover:bg-slate-200 disabled:opacity-30 text-slate-700 flex items-center justify-center transition-colors"
                 >
-                  <Plus className="w-2.5 h-2.5" />
+                  <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                 </button>
               </div>
 
@@ -152,10 +169,11 @@ export function CartPanel({
               <button
                 type="button"
                 onClick={() => onRemoveItem(item.product.id)}
-                className="text-slate-400 hover:text-rose-600 p-1 transition-colors"
+                aria-label={`Quitar ${item.product.name}`}
+                className="text-slate-400 hover:text-rose-600 p-2 sm:p-1.5 rounded-lg hover:bg-rose-50 transition-colors"
                 title="Quitar producto"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               </button>
             </div>
           ))

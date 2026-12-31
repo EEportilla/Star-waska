@@ -310,9 +310,9 @@ export function CheckoutModal({
       role="dialog"
       aria-modal="true"
       aria-label="Finalizar Despacho y Facturación B2B"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm select-none"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm select-none"
     >
-      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92dvh]">
         {/* Header */}
         <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-2.5">
@@ -479,7 +479,7 @@ export function CheckoutModal({
 
           {/* Section 2: Delivery Location & District */}
           <div className="space-y-3 pt-2 border-t border-slate-200">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-amber-600" />
                 <span>2. Dirección del Local / Despacho</span>
@@ -757,7 +757,7 @@ export function CheckoutModal({
           )}
 
           {/* Submit */}
-          <div className="flex items-center gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
@@ -769,7 +769,7 @@ export function CheckoutModal({
             <button
               type="submit"
               disabled={isSubmitting || needsLoginToOrder || pendingCommercialApproval}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
+              className="flex-1 py-3 sm:py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
             >
               {isSubmitting ? (
                 <>

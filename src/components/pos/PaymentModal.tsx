@@ -53,6 +53,17 @@ export function PaymentModal({
     }
   }, [isOpen, total]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
+
   if (!isOpen) return null;
 
   const numericPaid = parseFloat(amountPaidInput) || 0;
@@ -89,17 +100,22 @@ export function PaymentModal({
   const activeError = submitError || errorMsg;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm select-none">
-      <div className="w-full max-w-xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Completar Cobro en Mostrador"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm select-none"
+    >
+      <div className="w-full max-w-xl max-h-[92dvh] bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center">
+        <div className="p-3.5 sm:p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 flex-shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center flex-shrink-0">
               <Receipt className="w-5 h-5" />
             </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Completar Cobro en Mostrador</h2>
-              <p className="text-xs text-slate-500">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">Completar Cobro en Mostrador</h2>
+              <p className="text-xs text-slate-500 truncate">
                 Cliente: <span className="text-slate-800 font-semibold">{customerName || "Mostrador"}</span>
                 {customerDoc && ` • Doc: ${customerDoc}`}
               </p>
@@ -107,15 +123,18 @@ export function PaymentModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+            disabled={isSubmitting}
+            aria-label="Cerrar modal de cobro"
+            className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 disabled:opacity-40 transition-colors flex-shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content Form */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-5">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-4 sm:space-y-5 overflow-y-auto flex-1">
           {/* Total Display */}
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
             <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
@@ -211,7 +230,7 @@ export function PaymentModal({
                     key={val}
                     type="button"
                     onClick={() => handleQuickCash(val)}
-                    className="px-2.5 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition-colors shadow-xs"
+                    className="px-2.5 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition-colors shadow-sm"
                   >
                     {val === total ? "Exacto" : `S/ ${val.toFixed(2)}`}
                   </button>
@@ -219,7 +238,7 @@ export function PaymentModal({
               </div>
 
               {/* Vuelto / Change Calculation */}
-              <div className="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-between shadow-xs">
+              <div className="p-3 rounded-lg bg-white border border-slate-200 flex items-center justify-between shadow-sm">
                 <span className="text-xs font-bold text-slate-700">VUELTO A ENTREGAR:</span>
                 <span className={`text-xl font-black font-mono ${changeDue > 0 ? "text-emerald-700" : "text-slate-500"}`}>
                   {formatCurrency(changeDue)}
@@ -258,7 +277,7 @@ export function PaymentModal({
                   onClick={() => setReceiptType(t)}
                   className={`py-1.5 px-3 rounded-lg border text-xs font-bold capitalize transition-all ${
                     receiptType === t
-                      ? "bg-slate-900 border-slate-900 text-white shadow-xs"
+                      ? "bg-slate-900 border-slate-900 text-white shadow-sm"
                       : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
                   }`}
                 >

@@ -46,14 +46,19 @@ export function CartDrawer({
   const { subtotal, totalCases, totalUnits, total } = calculateCartTotals(items, deliveryFee);
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden select-none">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pedido Mayorista B2B"
+      className="fixed inset-0 z-50 overflow-hidden select-none"
+    >
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-in fade-in"
+        className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity animate-in fade-in"
         onClick={onClose}
       />
 
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
         <div className="w-screen max-w-md bg-white border-l border-slate-200 shadow-2xl flex flex-col justify-between">
           {/* Header */}
           <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -70,8 +75,10 @@ export function CartDrawer({
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+              aria-label="Cerrar carrito"
+              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -113,7 +120,7 @@ export function CartDrawer({
                     {/* Info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.2 rounded ${
+                        <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${
                           isCase ? "bg-amber-100 text-amber-900 border border-amber-200" : "bg-slate-200 text-slate-700"
                         }`}>
                           {isCase ? `Caja x ${UNITS_PER_CASE}` : "Unidad"}
@@ -136,23 +143,25 @@ export function CartDrawer({
                     </div>
 
                     {/* Controls */}
-                    <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-slate-200 shadow-xs">
+                    <div className="flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
                       <button
                         type="button"
+                        aria-label={`Disminuir cantidad de ${item.product.name}`}
                         onClick={() => onUpdateQuantity(item.product.id, item.unit_type || 'unit', -1)}
-                        className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
+                        className="w-8 h-8 sm:w-6 sm:h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
                       >
-                        <Minus className="w-2.5 h-2.5" />
+                        <Minus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
-                      <span className="w-5 text-center text-xs font-bold text-slate-900 font-mono">
+                      <span className="w-6 text-center text-xs font-bold text-slate-900 font-mono">
                         {item.quantity}
                       </span>
                       <button
                         type="button"
+                        aria-label={`Aumentar cantidad de ${item.product.name}`}
                         onClick={() => onUpdateQuantity(item.product.id, item.unit_type || 'unit', 1)}
-                        className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
+                        className="w-8 h-8 sm:w-6 sm:h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
                       >
-                        <Plus className="w-2.5 h-2.5" />
+                        <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
                     </div>
 
@@ -160,7 +169,8 @@ export function CartDrawer({
                     <button
                       type="button"
                       onClick={() => onRemoveItem(item.product.id, item.unit_type || 'unit')}
-                      className="text-slate-400 hover:text-rose-600 p-1 transition-colors"
+                      aria-label={`Quitar ${item.product.name}`}
+                      className="text-slate-400 hover:text-rose-600 p-2 sm:p-1.5 rounded-lg hover:bg-rose-50 transition-colors"
                       title="Quitar"
                     >
                       <Trash2 className="w-4 h-4" />

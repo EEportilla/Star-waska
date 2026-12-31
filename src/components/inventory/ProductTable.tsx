@@ -7,6 +7,7 @@ import {
   Layers, 
   History, 
   Search, 
+  Camera,
   AlertTriangle, 
   CheckCircle2, 
   XCircle,
@@ -21,6 +22,7 @@ interface ProductTableProps {
   selectedCategory: string | null;
   onSearchChange: (query: string) => void;
   onCategoryChange: (catId: string | null) => void;
+  onOpenBarcodeScanner?: () => void;
   onAdjustStock: (product: Product) => void;
   onViewKardex: (product: Product) => void;
   onEditProduct: (product: Product) => void;
@@ -33,6 +35,7 @@ export function ProductTable({
   selectedCategory,
   onSearchChange,
   onCategoryChange,
+  onOpenBarcodeScanner,
   onAdjustStock,
   onViewKardex,
   onEditProduct,
@@ -47,23 +50,37 @@ export function ProductTable({
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
       {/* Search & Category Filter Toolbar */}
       <div className="p-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
-        <div className="relative flex-1 min-w-[240px] max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Buscar por nombre o código de barras..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
-          />
+        <div className="flex items-center gap-2 flex-1 min-w-[240px] max-w-lg">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Buscar por nombre o código de barras..."
+              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+            />
+          </div>
+          {onOpenBarcodeScanner && (
+            <button
+              type="button"
+              onClick={onOpenBarcodeScanner}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
+              title="Escanear código de barras con cámara"
+              aria-label="Escanear código de barras en inventario"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Escanear</span>
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">Filtrar:</span>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <span className="text-xs font-semibold text-slate-500 flex-shrink-0">Filtrar:</span>
           <select
             value={selectedCategory || ""}
             onChange={(e) => onCategoryChange(e.target.value ? e.target.value : null)}
-            className="text-xs sm:text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            className="w-full sm:w-auto text-xs sm:text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
           >
             <option value="">Todas las Categorías</option>
             {categories.map((c) => (
@@ -75,8 +92,117 @@ export function ProductTable({
         </div>
       </div>
 
-      {/* Table Content */}
-      <div className="overflow-x-auto">
+      {/* Mobile Cards View (< md) */}
+      <div className="md:hidden divide-y divide-slate-200">
+        {products.length === 0 ? (
+          <div className="text-center py-10 px-4 text-slate-400">
+            <Package className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+            <p className="font-semibold text-slate-600 text-sm">No se encontraron productos registrados</p>
+            <p className="text-xs text-slate-400 mt-0.5">Ajusta los filtros de búsqueda o registra un nuevo producto.</p>
+          </div>
+        ) : (
+          products.map((p) => {
+            const isOutOfStock = p.current_stock <= 0;
+            const isLowStock = !isOutOfStock && p.current_stock <= p.min_stock_alert;
+
+            return (
+              <div key={p.id} className="p-3.5 space-y-3 bg-white">
+                <div className="flex items-start gap-3">
+                  <div className="relative w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex-shrink-0">
+                    <ProductImage
+                      src={p.image_url}
+                      alt={p.name}
+                      sizes="48px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-bold text-slate-900 text-sm leading-tight line-clamp-2">
+                        {p.name}
+                      </p>
+                      {isOutOfStock ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex-shrink-0">
+                          Agotado
+                        </span>
+                      ) : isLowStock ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300 flex-shrink-0">
+                          Stock Bajo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
+                          Óptimo
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-slate-500">
+                      <span className="font-semibold text-slate-600">{getCategoryName(p.category_id)}</span>
+                      {p.barcode && <span className="font-mono">{p.barcode}</span>}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">P. Venta</span>
+                    <span className="font-mono font-black text-slate-900">{formatCurrency(p.price)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">Costo</span>
+                    <span className="font-mono font-semibold text-slate-700">
+                      {p.cost_price ? formatCurrency(p.cost_price) : "—"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">Stock (Mín {p.min_stock_alert})</span>
+                    <span
+                      className={`font-mono font-black ${
+                        isOutOfStock
+                          ? "text-rose-700"
+                          : isLowStock
+                            ? "text-amber-700"
+                            : "text-emerald-700"
+                      }`}
+                    >
+                      {p.current_stock} u.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onAdjustStock(p)}
+                    className="py-2.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1"
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>Stock</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onViewKardex(p)}
+                    className="py-2.5 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold flex items-center justify-center gap-1"
+                  >
+                    <History className="w-3.5 h-3.5" />
+                    <span>Kardex</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEditProduct(p)}
+                    className="py-2.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center justify-center gap-1"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Editar</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table Content (>= md) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-xs text-slate-700">
           <thead className="bg-slate-100 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
             <tr>

@@ -311,10 +311,11 @@ export default function MisPedidosPage() {
             </button>
             <Link
               href="/tienda"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Volver al Catálogo</span>
+              <span className="hidden sm:inline">Volver al Catálogo</span>
+              <span className="sm:hidden">Tienda</span>
             </Link>
           </div>
         </div>
@@ -398,7 +399,7 @@ export default function MisPedidosPage() {
             </p>
           </div>
 
-          <div className="inline-flex p-1 bg-white border border-slate-200 rounded-xl shadow-sm">
+          <div className="flex w-full sm:w-auto max-w-full overflow-x-auto p-1 bg-white border border-slate-200 rounded-xl shadow-sm gap-1">
             {(
               [
                 { id: "all", label: `Todos (${counts.all})` },
@@ -411,7 +412,7 @@ export default function MisPedidosPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                   filter === tab.id
                     ? "bg-amber-600 text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
