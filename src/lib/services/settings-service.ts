@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
 import type { DeliveryZone, StoreSettings } from '@/types';
-import { HUANCAYO_DISTRICTS, roundMoney } from '@/lib/pricing';
+import { DEFAULT_DISTRICTS, roundMoney } from '@/lib/pricing';
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   id: 1,
@@ -11,14 +11,15 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   phone: '+51 964 123 456',
   whatsapp: '51964123456',
   address: 'Av. San Carlos 1980',
-  city: 'Huancayo, Perú',
+  city: 'Perú',
   opening_hours: 'Lun - Dom: 10:00 AM - 11:30 PM',
   store_lat: -12.0683,
   store_lng: -75.2104,
   free_delivery_min_amount: 0,
+  require_client_approval: true,
 };
 
-export const DEFAULT_DELIVERY_ZONES: DeliveryZone[] = HUANCAYO_DISTRICTS.map((d, idx) => ({
+export const DEFAULT_DELIVERY_ZONES: DeliveryZone[] = DEFAULT_DISTRICTS.map((d, idx) => ({
   id: `default-zone-${idx + 1}`,
   name: d.name,
   fee: d.fee,
@@ -45,6 +46,7 @@ function mapSettingsRow(row: Record<string, unknown>): StoreSettings {
     store_lat: Number(row.store_lat ?? DEFAULT_STORE_SETTINGS.store_lat),
     store_lng: Number(row.store_lng ?? DEFAULT_STORE_SETTINGS.store_lng),
     free_delivery_min_amount: roundMoney(Number(row.free_delivery_min_amount ?? 0)),
+    require_client_approval: row.require_client_approval !== false,
     updated_at: row.updated_at ? String(row.updated_at) : undefined,
   };
 }
@@ -76,7 +78,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
     const { data, error } = await supabase
       .from('store_settings')
       .select(
-        'id, business_name, business_tagline, legal_name, ruc, phone, whatsapp, address, city, opening_hours, store_lat, store_lng, free_delivery_min_amount, updated_at'
+        'id, business_name, business_tagline, legal_name, ruc, phone, whatsapp, address, city, opening_hours, store_lat, store_lng, free_delivery_min_amount, require_client_approval, updated_at'
       )
       .eq('id', 1)
       .single();
@@ -187,13 +189,14 @@ export async function updateStoreSettings(
           store_lat: cleanLat,
           store_lng: cleanLng,
           free_delivery_min_amount: cleanFreeMin,
+          require_client_approval: Boolean(input.require_client_approval),
           updated_at: new Date().toISOString(),
           updated_by: user?.id ?? null,
         },
         { onConflict: 'id' }
       )
       .select(
-        'id, business_name, business_tagline, legal_name, ruc, phone, whatsapp, address, city, opening_hours, store_lat, store_lng, free_delivery_min_amount, updated_at'
+        'id, business_name, business_tagline, legal_name, ruc, phone, whatsapp, address, city, opening_hours, store_lat, store_lng, free_delivery_min_amount, require_client_approval, updated_at'
       )
       .single();
 

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
-import { CartItem, DeliveryZone, PaymentMethod } from "@/types";
+import { CartItem, DeliveryZone, PaymentMethod, Profile } from "@/types";
 import { formatCurrency } from "@/lib/utils";
 import { calculateCartTotals } from "@/lib/pricing";
 import { DEFAULT_DELIVERY_ZONES } from "@/lib/services/settings-service";
@@ -40,6 +40,9 @@ interface CheckoutModalProps {
   deliveryFee: number;
   deliveryZones?: DeliveryZone[];
   freeDeliveryMinAmount?: number;
+  currentProfile?: Profile | null;
+  requireClientApproval?: boolean;
+  onOpenAuth?: () => void;
   isSubmitting?: boolean;
   submitError?: string | null;
   onClose: () => void;
@@ -65,6 +68,9 @@ export function CheckoutModal({
   deliveryFee,
   deliveryZones = DEFAULT_DELIVERY_ZONES,
   freeDeliveryMinAmount = 0,
+  currentProfile = null,
+  requireClientApproval = true,
+  onOpenAuth,
   isSubmitting = false,
   submitError = null,
   onClose,
@@ -75,7 +81,7 @@ export function CheckoutModal({
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [district, setDistrict] = useState(activeZones[0]?.name || "Huancayo Centro");
+  const [district, setDistrict] = useState(activeZones[0]?.name || "Zona Centro");
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [amountToPayWith, setAmountToPayWith] = useState<string>("");
@@ -93,6 +99,7 @@ export function CheckoutModal({
   });
   const [gpsActive, setGpsActive] = useState(false);
   const [showMapPicker, setShowMapPicker] = useState(false);
+  const prefilledProfileKeyRef = useRef<string | null>(null);
 
   const selectedZone = activeZones.find((z) => z.name === district) || activeZones[0];
   const baseZoneFee = selectedZone ? selectedZone.fee : deliveryFee;
@@ -101,6 +108,83 @@ export function CheckoutModal({
     freeDeliveryMinAmount > 0 && previewSubtotal >= freeDeliveryMinAmount;
   const activeDeliveryFee = qualifiesFreeDelivery ? 0 : baseZoneFee;
   const { subtotal, total } = calculateCartTotals(items, activeDeliveryFee);
+
+  const needsLoginToOrder = requireClientApproval && !currentProfile;
+  const pendingCommercialApproval =
+    requireClientApproval &&
+    currentProfile?.role === "customer" &&
+    currentProfile.can_order !== true;
+  const hasApprovedCredit =
+    Boolean(currentProfile?.credit_enabled) && Number(currentProfile?.credit_limit || 0) > 0;
+  const creditLimit = Number(currentProfile?.credit_limit || 0);
+  const creditCoversTotal = hasApprovedCredit && total <= creditLimit;
+
+  // Pre-llenar ficha comercial/entrega del cliente autenticado al abrir el modal o al cambiar de cuenta
+  useEffect(() => {
+    if (!isOpen) {
+      prefilledProfileKeyRef.current = null;
+      return;
+    }
+
+    const profileKey = currentProfile
+      ? `${currentProfile.id}:${currentProfile.updated_at || ""}`
+      : "guest";
+    if (prefilledProfileKeyRef.current === profileKey) return;
+    prefilledProfileKeyRef.current = profileKey;
+
+    if (!currentProfile) {
+      setRecipientName("");
+      setRecipientPhone("");
+      setDeliveryAddress("");
+      setIsCorporate(false);
+      setCompanyRuc("");
+      setCompanyName("");
+      setBusinessCategory("Licorería / Bar");
+      return;
+    }
+
+    setRecipientName(currentProfile.full_name || "");
+    setRecipientPhone(currentProfile.phone || "");
+    setDeliveryAddress(currentProfile.default_address || "");
+
+    if (currentProfile.default_district) {
+      const matchedZone = activeZones.find(
+        (z) => z.name.trim().toLowerCase() === currentProfile.default_district!.trim().toLowerCase()
+      );
+      if (matchedZone) {
+        setDistrict(matchedZone.name);
+      }
+    }
+
+    if (currentProfile.document_type === "ruc" && currentProfile.document_number) {
+      setIsCorporate(true);
+      setCompanyRuc(currentProfile.document_number);
+      setCompanyName(currentProfile.company_name || "");
+      setBusinessCategory(currentProfile.business_type || "Licorería / Bar");
+    } else {
+      setIsCorporate(false);
+      setCompanyRuc("");
+      setCompanyName("");
+      setBusinessCategory("Licorería / Bar");
+    }
+  }, [isOpen, currentProfile, activeZones]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
+
+  useEffect(() => {
+    if (paymentMethod === "credit_30_days" && !creditCoversTotal) {
+      setPaymentMethod("cash");
+    }
+  }, [paymentMethod, creditCoversTotal]);
 
   useEffect(() => {
     if (activeZones.length > 0 && !activeZones.some((z) => z.name === district)) {
@@ -158,6 +242,25 @@ export function CheckoutModal({
 
     setValidationError(null);
 
+    if (needsLoginToOrder) {
+      setValidationError("Debes iniciar sesión con tu cuenta B2B para realizar pedidos.");
+      return;
+    }
+
+    if (pendingCommercialApproval) {
+      setValidationError(
+        "Tu cuenta B2B aún está pendiente de aprobación comercial por un administrador."
+      );
+      return;
+    }
+
+    if (paymentMethod === "credit_30_days" && !creditCoversTotal) {
+      setValidationError(
+        `Tu línea de crédito aprobada (${formatCurrency(creditLimit)}) no cubre este pedido.`
+      );
+      return;
+    }
+
     if (!recipientName.trim() || !recipientPhone.trim() || !deliveryAddress.trim()) {
       setValidationError("Completa el nombre, teléfono y dirección de entrega.");
       return;
@@ -203,8 +306,13 @@ export function CheckoutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm select-none">
-      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Finalizar Despacho y Facturación B2B"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-sm select-none"
+    >
+      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92dvh]">
         {/* Header */}
         <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-2.5">
@@ -231,6 +339,42 @@ export function CheckoutModal({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-5 overflow-y-auto">
+          {/* Puerta de aprobación comercial B2B */}
+          {needsLoginToOrder && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 text-amber-900">
+                <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div className="text-xs space-y-0.5">
+                  <p className="font-black">Inicia sesión con tu cuenta B2B para confirmar pedidos</p>
+                  <p className="text-amber-800">
+                    Para emitir tu boleta/factura y habilitar despachos, accede o solicita tu cuenta comercial.
+                  </p>
+                </div>
+              </div>
+              {onOpenAuth && (
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black whitespace-nowrap shadow-sm transition-colors"
+                >
+                  Iniciar Sesión / Registrarme
+                </button>
+              )}
+            </div>
+          )}
+
+          {pendingCommercialApproval && (
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-amber-900">
+              <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="text-xs space-y-0.5">
+                <p className="font-black">Tu cuenta B2B está en revisión comercial</p>
+                <p className="text-amber-800">
+                  Tu correo ya fue verificado. Apenas un administrador habilite tu cuenta para pedidos, podrás confirmar compras desde aquí.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Corporate / Retail Toggle */}
           <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-xl flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -280,7 +424,7 @@ export function CheckoutModal({
                       required={isCorporate}
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="Inversiones & Eventos Huancayo S.A.C."
+                      placeholder="Inversiones & Eventos del Perú S.A.C."
                       className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                   </div>
@@ -335,7 +479,7 @@ export function CheckoutModal({
 
           {/* Section 2: Delivery Location & District */}
           <div className="space-y-3 pt-2 border-t border-slate-200">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-amber-600" />
                 <span>2. Dirección del Local / Despacho</span>
@@ -487,6 +631,46 @@ export function CheckoutModal({
               </button>
             </div>
 
+            {hasApprovedCredit && (
+              <button
+                type="button"
+                disabled={!creditCoversTotal}
+                onClick={() => setPaymentMethod("credit_30_days")}
+                className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-all disabled:opacity-55 disabled:cursor-not-allowed ${
+                  paymentMethod === "credit_30_days"
+                    ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                    : "bg-slate-50 hover:bg-slate-100 text-slate-800 border-slate-200"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <ReceiptText
+                    className={`w-4 h-4 ${
+                      paymentMethod === "credit_30_days" ? "text-amber-400" : "text-amber-600"
+                    }`}
+                  />
+                  <div>
+                    <p className="text-xs font-black">Crédito Comercial 30 días</p>
+                    <p
+                      className={`text-[11px] ${
+                        paymentMethod === "credit_30_days" ? "text-slate-300" : "text-slate-500"
+                      }`}
+                    >
+                      {creditCoversTotal
+                        ? `Disponible dentro de tu línea aprobada (${formatCurrency(creditLimit)})`
+                        : `Tu línea aprobada (${formatCurrency(creditLimit)}) es menor al total del pedido`}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`text-xs font-mono font-black ${
+                    paymentMethod === "credit_30_days" ? "text-amber-400" : "text-emerald-700"
+                  }`}
+                >
+                  {formatCurrency(creditLimit)}
+                </span>
+              </button>
+            )}
+
             {/* Bank Transfer Details */}
             {paymentMethod === "bank_transfer" && (
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1.5 text-xs text-emerald-900">
@@ -573,7 +757,7 @@ export function CheckoutModal({
           )}
 
           {/* Submit */}
-          <div className="flex items-center gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
@@ -584,8 +768,8 @@ export function CheckoutModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
+              disabled={isSubmitting || needsLoginToOrder || pendingCommercialApproval}
+              className="flex-1 py-3 sm:py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
             >
               {isSubmitting ? (
                 <>

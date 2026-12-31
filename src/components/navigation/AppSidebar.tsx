@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Flame,
   LogOut,
+  X,
 } from "lucide-react";
 import { UserRole } from "@/types";
 import { getCurrentUserProfile, signOutUser, ROLE_LABELS, ROLE_REDIRECTS } from "@/lib/services/auth-service";
@@ -215,31 +216,42 @@ export function AppSidebar({
 
       {/* Main Sidebar Element - B2B Light UI */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-white text-slate-800 border-r border-slate-200 transition-all duration-300 ease-in-out select-none shadow-sm ${
-          isCollapsed ? "w-20" : "w-64"
+        className={`fixed top-0 bottom-0 left-0 z-50 flex flex-col bg-white text-slate-800 border-r border-slate-200 transition-all duration-300 ease-in-out select-none shadow-sm w-72 max-w-[85vw] ${
+          isCollapsed ? "lg:w-20" : "lg:w-64"
         } ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
         {/* Brand Header */}
         <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200 bg-slate-50">
           <Link
             href={homeHref}
+            onClick={() => onCloseMobile && onCloseMobile()}
             className="flex items-center gap-3 overflow-hidden group"
           >
             <div className="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center font-black shadow-sm flex-shrink-0 group-hover:bg-amber-700 transition-colors">
               <Flame className="w-5 h-5 text-white" />
             </div>
 
-            {!isCollapsed && (
-              <div className="flex flex-col truncate">
-                <span className="text-base font-black text-slate-900 tracking-tight leading-tight flex items-center gap-1.5">
-                  StarWaska <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold border border-amber-200">B2B</span>
-                </span>
-                <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                  Suite Gerencial
-                </span>
-              </div>
-            )}
+            <div className={`flex flex-col truncate ${isCollapsed ? "lg:hidden" : ""}`}>
+              <span className="text-base font-black text-slate-900 tracking-tight leading-tight flex items-center gap-1.5">
+                StarWaska <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold border border-amber-200">B2B</span>
+              </span>
+              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                Suite Gerencial
+              </span>
+            </div>
           </Link>
+
+          {/* Mobile Close Button */}
+          {onCloseMobile && (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Cerrar menú de navegación"
+              className="lg:hidden w-10 h-10 rounded-xl bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-colors border border-slate-200 shadow-sm flex-shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
 
           {/* Desktop Collapse Toggle */}
           {onToggleCollapse && (
@@ -262,11 +274,13 @@ export function AppSidebar({
         <div className="flex-1 overflow-y-auto py-4 px-3 space-y-6">
           {visibleNavigationGroups.map((group) => (
             <div key={group.group} className="space-y-1">
-              {!isCollapsed && (
-                <div className="px-3 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                  {group.group}
-                </div>
-              )}
+              <div
+                className={`px-3 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 ${
+                  isCollapsed ? "lg:hidden" : ""
+                }`}
+              >
+                {group.group}
+              </div>
 
               <div className="space-y-1">
                 {group.items.map((item) => {
@@ -291,26 +305,28 @@ export function AppSidebar({
                         }`}
                       />
 
-                      {!isCollapsed && (
-                        <div className="flex items-center justify-between flex-1 truncate">
-                          <span className="truncate">{item.label}</span>
-                          {item.badge && (
-                            <span
-                              className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold border ml-2 ${
-                                isActive
-                                  ? "bg-white text-amber-900 border-amber-300"
-                                  : item.badgeColor
-                              }`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </div>
-                      )}
+                      <div
+                        className={`flex items-center justify-between flex-1 truncate ${
+                          isCollapsed ? "lg:hidden" : ""
+                        }`}
+                      >
+                        <span className="truncate">{item.label}</span>
+                        {item.badge && (
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold border ml-2 ${
+                              isActive
+                                ? "bg-white text-amber-900 border-amber-300"
+                                : item.badgeColor
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
 
-                      {/* Tooltip on Collapsed Mode */}
+                      {/* Tooltip on Collapsed Desktop Mode */}
                       {isCollapsed && (
-                        <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-lg shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
+                        <div className="hidden lg:block absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-lg shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity whitespace-nowrap z-50">
                           {item.label}
                           {item.badge && ` (${item.badge})`}
                         </div>
@@ -325,7 +341,7 @@ export function AppSidebar({
 
         {/* User Card & Logout Footer */}
         <div className="p-3 border-t border-slate-200 bg-slate-50">
-          {!isCollapsed ? (
+          <div className={`${isCollapsed ? "lg:hidden" : ""}`}>
             <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 shadow-sm">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-800 font-bold flex-shrink-0 text-xs uppercase">
@@ -346,14 +362,16 @@ export function AppSidebar({
                 type="button"
                 onClick={handleLogout}
                 aria-label="Cerrar Sesión"
-                className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors flex-shrink-0"
                 title="Cerrar Sesión / Salir"
               >
                 <LogOut className="w-4 h-4" />
               </button>
             </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2">
+          </div>
+
+          {isCollapsed && (
+            <div className="hidden lg:flex flex-col items-center gap-2">
               <div
                 className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-800 font-black text-xs uppercase"
                 title={`${currentUser.name} (${currentUser.roleLabel})`}

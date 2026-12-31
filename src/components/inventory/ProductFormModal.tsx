@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import { Product, Category } from "@/types";
 import {
   X,
@@ -11,7 +12,16 @@ import {
   Trash2,
   Loader2,
   AlertCircle,
+  Camera,
 } from "lucide-react";
+
+const BarcodeScannerModal = dynamic(
+  () =>
+    import("@/components/ui/BarcodeScannerModal").then(
+      (mod) => mod.BarcodeScannerModal
+    ),
+  { ssr: false }
+);
 import { ProductImage } from "@/components/ui/ProductImage";
 import {
   uploadProductImage,
@@ -46,6 +56,7 @@ export function ProductFormModal({
   const [imageUrl, setImageUrl] = useState("");
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
   const [uploadInfo, setUploadInfo] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -76,7 +87,10 @@ export function ProductFormModal({
 
   // Inicializar solo al abrir o cambiar de producto (inmune a refetches Realtime de categories)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setIsBarcodeScannerOpen(false);
+      return;
+    }
 
     setFormError(null);
     setUploadInfo(null);
@@ -406,15 +420,27 @@ export function ProductFormModal({
               <label htmlFor="product-barcode" className="text-xs font-bold text-slate-700">
                 Código de Barras (EAN / UPC)
               </label>
-              <input
-                id="product-barcode"
-                type="text"
-                disabled={isSaving}
-                value={barcode}
-                onChange={(e) => setBarcode(e.target.value)}
-                placeholder="7750243000..."
-                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
-              />
+              <div className="flex items-center gap-1.5">
+                <input
+                  id="product-barcode"
+                  type="text"
+                  disabled={isSaving}
+                  value={barcode}
+                  onChange={(e) => setBarcode(e.target.value)}
+                  placeholder="7750243000..."
+                  className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => setIsBarcodeScannerOpen(true)}
+                  title="Escanear código de barras con cámara"
+                  aria-label="Escanear código de barras del producto"
+                  className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 disabled:opacity-40 text-amber-800 border border-amber-200 flex items-center justify-center transition-colors flex-shrink-0"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -554,6 +580,18 @@ export function ProductFormModal({
           </div>
         </form>
       </div>
+
+      <BarcodeScannerModal
+        isOpen={isBarcodeScannerOpen}
+        onClose={() => setIsBarcodeScannerOpen(false)}
+        onScan={(code) => {
+          setBarcode(code);
+          return { status: "success", message: `Código capturado: ${code}` };
+        }}
+        title="Capturar Código de Barras"
+        subtitle="Escanea la etiqueta del producto para completar el campo automáticamente"
+        continuous={false}
+      />
     </div>
   );
 }

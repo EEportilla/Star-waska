@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import type { ManagedUser, UserRole } from "@/types";
+import type { DocumentType, ManagedUser, UserRole } from "@/types";
 import {
   createManagedUser,
   updateManagedUser,
@@ -66,6 +66,15 @@ export function UserFormModal({
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState<UserRole>("cashier");
   const [isActive, setIsActive] = useState(true);
+  const [canOrder, setCanOrder] = useState(true);
+  const [documentType, setDocumentType] = useState<"" | DocumentType>("");
+  const [documentNumber, setDocumentNumber] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [businessType, setBusinessType] = useState("");
+  const [defaultAddress, setDefaultAddress] = useState("");
+  const [defaultDistrict, setDefaultDistrict] = useState("");
+  const [creditEnabled, setCreditEnabled] = useState(false);
+  const [creditLimit, setCreditLimit] = useState("0");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -89,12 +98,30 @@ export function UserFormModal({
       setPhone(editingUser.phone || "");
       setRole(editingUser.role);
       setIsActive(editingUser.is_active);
+      setCanOrder(editingUser.can_order);
+      setDocumentType(editingUser.document_type || "");
+      setDocumentNumber(editingUser.document_number || "");
+      setCompanyName(editingUser.company_name || "");
+      setBusinessType(editingUser.business_type || "");
+      setDefaultAddress(editingUser.default_address || "");
+      setDefaultDistrict(editingUser.default_district || "");
+      setCreditEnabled(editingUser.credit_enabled);
+      setCreditLimit(String(editingUser.credit_limit ?? 0));
     } else {
       setFullName("");
       setEmail("");
       setPhone("");
       setRole("cashier");
       setIsActive(true);
+      setCanOrder(true);
+      setDocumentType("");
+      setDocumentNumber("");
+      setCompanyName("");
+      setBusinessType("");
+      setDefaultAddress("");
+      setDefaultDistrict("");
+      setCreditEnabled(false);
+      setCreditLimit("0");
     }
     setPassword("");
     setShowPassword(false);
@@ -146,8 +173,43 @@ export function UserFormModal({
       return;
     }
 
+    const cleanDocDigits = documentNumber.replace(/\D/g, "");
+    if (documentType === "dni" && cleanDocDigits.length !== 8) {
+      setErrorMessage("El DNI debe tener exactamente 8 dígitos numéricos.");
+      return;
+    }
+    if (documentType === "ruc" && cleanDocDigits.length !== 11) {
+      setErrorMessage("El RUC debe tener exactamente 11 dígitos numéricos.");
+      return;
+    }
+
+    const parsedCreditLimit = Number(creditLimit || "0");
+    if (creditEnabled && (!Number.isFinite(parsedCreditLimit) || parsedCreditLimit < 0)) {
+      setErrorMessage("El límite de crédito debe ser un monto válido mayor o igual a 0.");
+      return;
+    }
+
     setIsSaving(true);
     setErrorMessage(null);
+
+    const b2bPayload =
+      role === "customer"
+        ? {
+            can_order: canOrder,
+            document_type: documentType || null,
+            document_number: documentType ? cleanDocDigits : null,
+            company_name: companyName.trim() || null,
+            business_type: businessType.trim() || null,
+            default_address: defaultAddress.trim() || null,
+            default_district: defaultDistrict.trim() || null,
+            credit_enabled: creditEnabled,
+            credit_limit: creditEnabled ? parsedCreditLimit : 0,
+          }
+        : {
+            can_order: true,
+            credit_enabled: false,
+            credit_limit: 0,
+          };
 
     const result = isEdit && editingUser
       ? await updateManagedUser(editingUser.id, {
@@ -155,6 +217,7 @@ export function UserFormModal({
           phone: trimmedPhone || null,
           role: isSelf ? editingUser.role : role,
           is_active: isSelf ? true : isActive,
+          ...b2bPayload,
           ...(password ? { password } : {}),
         })
       : await createManagedUser({
@@ -164,6 +227,7 @@ export function UserFormModal({
           phone: trimmedPhone || null,
           role,
           is_active: isActive,
+          ...b2bPayload,
         });
 
     if (!isMountedRef.current) return;
@@ -367,6 +431,163 @@ export function UserFormModal({
               </button>
             </div>
           </div>
+
+          {/* Ficha Comercial B2B (solo para rol customer) */}
+          {role === "customer" && (
+            <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-amber-200/70">
+                <div>
+                  <span className="text-xs font-black text-slate-900 uppercase tracking-wider block">
+                    Aprobación Comercial & Ficha B2B
+                  </span>
+                  <span className="text-[11px] text-slate-600">
+                    Controla si este cliente puede realizar pedidos y pre-llena sus comprobantes.
+                  </span>
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-emerald-900 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={canOrder}
+                    onChange={(e) => setCanOrder(e.target.checked)}
+                    className="w-4 h-4 accent-emerald-600 cursor-pointer"
+                  />
+                  <span>Habilitado para pedir</span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="user-doc-type" className="text-xs font-bold text-slate-700 block mb-1">
+                    Comprobante Habitual
+                  </label>
+                  <select
+                    id="user-doc-type"
+                    value={documentType}
+                    onChange={(e) => {
+                      const nextType = e.target.value as "" | DocumentType;
+                      setDocumentType(nextType);
+                      if (!nextType) setDocumentNumber("");
+                    }}
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900"
+                  >
+                    <option value="">Sin especificar</option>
+                    <option value="dni">Boleta (DNI - 8 dígitos)</option>
+                    <option value="ruc">Factura B2B (RUC - 11 dígitos)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="user-doc-num" className="text-xs font-bold text-slate-700 block mb-1">
+                    Nro. Documento (DNI / RUC)
+                  </label>
+                  <input
+                    id="user-doc-num"
+                    type="text"
+                    inputMode="numeric"
+                    disabled={!documentType}
+                    maxLength={documentType === "dni" ? 8 : 11}
+                    value={documentNumber}
+                    onChange={(e) => setDocumentNumber(e.target.value.replace(/\D/g, ""))}
+                    placeholder={documentType === "ruc" ? "20601234561" : "71234568"}
+                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 disabled:bg-slate-100 disabled:text-slate-400"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="user-company" className="text-xs font-bold text-slate-700 block mb-1">
+                    Razón Social / Nombre Negocio
+                  </label>
+                  <input
+                    id="user-company"
+                    type="text"
+                    maxLength={140}
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Ej. Restobar El Mirador SAC"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="user-district" className="text-xs font-bold text-slate-700 block mb-1">
+                    Distrito Habitual
+                  </label>
+                  <input
+                    id="user-district"
+                    type="text"
+                    maxLength={80}
+                    value={defaultDistrict}
+                    onChange={(e) => setDefaultDistrict(e.target.value)}
+                    placeholder="Ej. Zona Centro"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="user-address" className="text-xs font-bold text-slate-700 block mb-1">
+                    Dirección Habitual de Entrega
+                  </label>
+                  <input
+                    id="user-address"
+                    type="text"
+                    maxLength={180}
+                    value={defaultAddress}
+                    onChange={(e) => setDefaultAddress(e.target.value)}
+                    placeholder="Ej. Av. Giráldez 480"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="user-business-type" className="text-xs font-bold text-slate-700 block mb-1">
+                    Giro de Negocio
+                  </label>
+                  <input
+                    id="user-business-type"
+                    type="text"
+                    maxLength={80}
+                    value={businessType}
+                    onChange={(e) => setBusinessType(e.target.value)}
+                    placeholder="Ej. Bodega / Restobar / Hotel"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-amber-200/70 flex flex-wrap items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={creditEnabled}
+                    onChange={(e) => setCreditEnabled(e.target.checked)}
+                    className="w-4 h-4 accent-blue-600 cursor-pointer"
+                  />
+                  <span>Aprobar Crédito Comercial 30 días</span>
+                </label>
+
+                {creditEnabled && (
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="user-credit-limit" className="text-xs font-bold text-slate-700">
+                      Tope (S/):
+                    </label>
+                    <input
+                      id="user-credit-limit"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={creditLimit}
+                      onChange={(e) => setCreditLimit(e.target.value)}
+                      className="w-28 px-2.5 py-1 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Estado Activo */}
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">

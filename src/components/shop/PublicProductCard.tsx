@@ -19,17 +19,17 @@ export function PublicProductCard({
   const isOutOfStock = product.current_stock <= 0;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-xs hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col justify-between group">
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col justify-between group">
       {/* Top Image Box */}
-      <div className="relative w-full aspect-square bg-slate-100 p-4 flex items-center justify-center overflow-hidden border-b border-slate-100">
+      <div className="relative w-full aspect-square bg-slate-100 p-3 sm:p-4 flex items-center justify-center overflow-hidden border-b border-slate-100">
         {categoryName && (
-          <span className="absolute top-2.5 left-2.5 z-10 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/95 text-slate-700 border border-slate-200/80 shadow-2xs backdrop-blur-xs">
+          <span className="absolute top-2 left-2 z-10 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-md bg-white/95 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm max-w-[60%] truncate">
             {categoryName}
           </span>
         )}
 
         {product.case_price && (
-          <span className="absolute top-2.5 right-2.5 z-10 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-300">
+          <span className="hidden sm:inline-flex absolute top-2 right-2 z-10 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-300">
             Lote B2B
           </span>
         )}
@@ -43,7 +43,7 @@ export function PublicProductCard({
       </div>
 
       {/* Content Info */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
+      <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between">
         <div>
           <h3 className="font-bold text-slate-900 text-sm line-clamp-2 leading-tight group-hover:text-amber-700 transition-colors">
             {product.name}
@@ -96,10 +96,10 @@ export function PublicProductCard({
               type="button"
               disabled={isOutOfStock}
               onClick={() => onAddToCart(product, 'case')}
-              className="w-full py-1.5 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-2xs active:scale-[0.98]"
+              className="w-full py-2 sm:py-1.5 px-2 sm:px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition-all shadow-sm active:scale-[0.98]"
             >
-              <Package className="w-3.5 h-3.5" />
-              <span>+ 1 Caja ({formatCurrency(product.case_price)})</span>
+              <Package className="w-3.5 h-3.5 flex-shrink-0" />
+              <span className="truncate">+ Caja ({formatCurrency(product.case_price)})</span>
             </button>
           )}
         </div>

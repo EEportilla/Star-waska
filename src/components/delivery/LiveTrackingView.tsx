@@ -270,15 +270,15 @@ export function LiveTrackingView({
         )}
 
         {/* Quick order picker */}
-        <div className="flex items-center gap-2 text-xs">
-          <span className="text-slate-500 font-semibold">Órdenes activas:</span>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 text-xs w-full sm:w-auto min-w-0">
+          <span className="text-slate-500 font-semibold flex-shrink-0">Órdenes activas:</span>
           <select
             value={activeOrder.id}
             onChange={(e) => {
               const selected = orders.find((o) => o.id === e.target.value);
               if (selected) onSelectOrder(selected);
             }}
-            className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs text-slate-800 font-mono focus:outline-none focus:ring-1 focus:ring-purple-500"
+            className="w-full sm:max-w-xs truncate bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1 text-xs text-slate-800 font-mono focus:outline-none focus:ring-1 focus:ring-purple-500"
           >
             {orders.map((o) => (
               <option key={o.id} value={o.id}>
@@ -407,8 +407,9 @@ export function LiveTrackingView({
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <a
                         href={`tel:${rawDigits}`}
-                        className="p-2 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors shadow-sm"
+                        className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors shadow-sm flex items-center justify-center"
                         title="Llamar al motorizado"
+                        aria-label="Llamar al motorizado"
                       >
                         <Phone className="w-4 h-4 text-blue-600" />
                       </a>
@@ -418,8 +419,9 @@ export function LiveTrackingView({
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shadow-sm"
+                        className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shadow-sm flex items-center justify-center"
                         title="Enviar WhatsApp"
+                        aria-label="Enviar WhatsApp al motorizado"
                       >
                         <MessageCircle className="w-4 h-4 text-emerald-600" />
                       </a>
@@ -444,7 +446,7 @@ export function LiveTrackingView({
                 <button
                   type="button"
                   onClick={handleToggleGpsSharing}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border shadow-sm transition-colors ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 rounded-xl sm:rounded-lg text-xs font-bold border shadow-sm transition-colors w-full sm:w-auto ${
                     isSharingGps
                       ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
                       : "bg-purple-600 hover:bg-purple-700 text-white border-purple-600"

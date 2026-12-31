@@ -202,11 +202,11 @@ export function DeliveryCard({
       </div>
 
       {/* Card Action Footer */}
-      <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+      <div className="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => onTrackOrder(order)}
-          className="py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1 transition-colors shadow-sm"
+          className="py-2.5 sm:py-1.5 px-3 rounded-xl sm:rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm min-h-[42px] sm:min-h-0"
         >
           <Eye className="w-3.5 h-3.5 text-purple-600" />
           <span>Ver Rastreo</span>
@@ -217,7 +217,7 @@ export function DeliveryCard({
           <button
             type="button"
             onClick={() => onAdvanceStatus(order, "preparing")}
-            className="py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 transition-colors shadow-sm"
+            className="py-2.5 sm:py-1.5 px-3.5 rounded-xl sm:rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center justify-center gap-1 transition-colors shadow-sm min-h-[42px] sm:min-h-0"
           >
             <span>Preparar</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -228,7 +228,7 @@ export function DeliveryCard({
           <button
             type="button"
             onClick={() => onAdvanceStatus(order, "in_transit")}
-            className="py-1.5 px-3 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center gap-1 transition-colors shadow-sm"
+            className="py-2.5 sm:py-1.5 px-3.5 rounded-xl sm:rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm min-h-[42px] sm:min-h-0"
           >
             <span>Despachar en Ruta</span>
             <Send className="w-3.5 h-3.5" />
@@ -239,7 +239,7 @@ export function DeliveryCard({
           <button
             type="button"
             onClick={() => onAdvanceStatus(order, "delivered")}
-            className="py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 transition-colors shadow-sm"
+            className="py-2.5 sm:py-1.5 px-3.5 rounded-xl sm:rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm min-h-[42px] sm:min-h-0"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>Confirmar Entrega</span>
@@ -247,7 +247,7 @@ export function DeliveryCard({
         )}
 
         {order.status === "delivered" && (
-          <span className="py-1 px-2.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-black flex items-center gap-1.5 border border-emerald-300">
+          <span className="py-1.5 px-2.5 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-black flex items-center gap-1.5 border border-emerald-300">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             <span>Entregado con Éxito</span>
           </span>

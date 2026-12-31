@@ -124,5 +124,6 @@ export const config = {
     '/reportes/:path*',
     '/usuarios/:path*',
     '/configuracion/:path*',
+    '/mis-pedidos/:path*',
   ],
 };

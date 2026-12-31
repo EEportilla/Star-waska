@@ -38,6 +38,7 @@ export default function UsuariosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
   const [togglingUserId, setTogglingUserId] = useState<string | null>(null);
+  const [togglingOrderUserId, setTogglingOrderUserId] = useState<string | null>(null);
 
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,7 +86,8 @@ export default function UsuariosPage() {
     const active = users.filter((u) => u.is_active).length;
     const staff = users.filter((u) => u.role !== "customer").length;
     const customers = users.filter((u) => u.role === "customer").length;
-    return { total, active, staff, customers };
+    const pendingApproval = users.filter((u) => u.role === "customer" && !u.can_order).length;
+    return { total, active, staff, customers, pendingApproval };
   }, [users]);
 
   const filteredUsers = useMemo(() => {
@@ -98,7 +100,9 @@ export default function UsuariosPage() {
         const matchName = u.full_name.toLowerCase().includes(q);
         const matchEmail = u.email.toLowerCase().includes(q);
         const matchPhone = (u.phone || "").toLowerCase().includes(q);
-        return matchName || matchEmail || matchPhone;
+        const matchCompany = (u.company_name || "").toLowerCase().includes(q);
+        const matchDoc = (u.document_number || "").toLowerCase().includes(q);
+        return matchName || matchEmail || matchPhone || matchCompany || matchDoc;
       }
       return true;
     });
@@ -152,6 +156,30 @@ export default function UsuariosPage() {
       nextActive
         ? `Cuenta de ${res.user.full_name} reactivada.`
         : `Cuenta de ${res.user.full_name} desactivada.`
+    );
+  };
+
+  const handleToggleCanOrder = async (user: ManagedUser) => {
+    if (togglingOrderUserId) return;
+    setTogglingOrderUserId(user.id);
+
+    const nextCanOrder = !user.can_order;
+    const res = await updateManagedUser(user.id, { can_order: nextCanOrder });
+
+    if (!isMountedRef.current) return;
+    setTogglingOrderUserId(null);
+
+    if (!res.success || !res.user) {
+      showToast("error", res.error || "No se pudo actualizar el permiso de pedidos.");
+      return;
+    }
+
+    setUsers((prev) => prev.map((item) => (item.id === res.user!.id ? res.user! : item)));
+    showToast(
+      "success",
+      nextCanOrder
+        ? `${res.user.full_name} habilitado para realizar pedidos B2B.`
+        : `Permiso de pedidos revocado para ${res.user.full_name}.`
     );
   };
 
@@ -214,7 +242,7 @@ export default function UsuariosPage() {
         </div>
 
         {/* KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
               <Users className="w-5 h-5" />
@@ -268,6 +296,11 @@ export default function UsuariosPage() {
               <span className="text-xl font-black text-slate-900 font-mono">
                 {stats.customers}
               </span>
+              {stats.pendingApproval > 0 && (
+                <span className="text-[11px] font-bold text-amber-800 block">
+                  {stats.pendingApproval} pendiente(s) de aprobar
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -343,8 +376,10 @@ export default function UsuariosPage() {
             users={filteredUsers}
             currentUserId={currentUserId}
             togglingUserId={togglingUserId}
+            togglingOrderUserId={togglingOrderUserId}
             onEdit={handleOpenEdit}
             onToggleActive={handleToggleActive}
+            onToggleCanOrder={handleToggleCanOrder}
           />
         )}
       </div>

@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import { Product, Category, InventoryKardex } from "@/types";
+import type { BarcodeScanFeedback } from "@/components/ui/BarcodeScannerModal";
+
+const BarcodeScannerModal = dynamic(
+  () =>
+    import("@/components/ui/BarcodeScannerModal").then(
+      (mod) => mod.BarcodeScannerModal
+    ),
+  { ssr: false }
+);
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from "@/lib/data/mock-data";
 import { getProducts, getCategories } from "@/lib/services/catalog-service";
 import { recordKardexMovement, getKardexEntries, saveProductToDb } from "@/lib/services/inventory-service";
@@ -70,6 +80,7 @@ export default function InventoryPage() {
   const [isStockModalOpen, setIsStockModalOpen] = useState(false);
   const [isKardexModalOpen, setIsKardexModalOpen] = useState(false);
   const [isProductFormOpen, setIsProductFormOpen] = useState(false);
+  const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
 
   const [targetProduct, setTargetProduct] = useState<Product | null>(null);
   const [notification, setNotification] = useState<string | null>(null);
@@ -101,7 +112,7 @@ export default function InventoryPage() {
       const matchCat = selectedCategory ? p.category_id === selectedCategory : true;
       const matchQuery = searchQuery.trim()
         ? p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (p.barcode && p.barcode.includes(searchQuery.trim()))
+          (p.barcode && p.barcode.toLowerCase().includes(searchQuery.trim().toLowerCase()))
         : true;
       return matchCat && matchQuery;
     });
@@ -249,6 +260,7 @@ export default function InventoryPage() {
           selectedCategory={selectedCategory}
           onSearchChange={setSearchQuery}
           onCategoryChange={setSelectedCategory}
+          onOpenBarcodeScanner={() => setIsBarcodeScannerOpen(true)}
           onAdjustStock={handleAdjustStock}
           onViewKardex={handleViewKardex}
           onEditProduct={handleEditProduct}
@@ -277,6 +289,28 @@ export default function InventoryPage() {
         categories={categories}
         onClose={() => setIsProductFormOpen(false)}
         onSave={handleSaveProduct}
+      />
+
+      <BarcodeScannerModal
+        isOpen={isBarcodeScannerOpen}
+        onClose={() => setIsBarcodeScannerOpen(false)}
+        onScan={(code): BarcodeScanFeedback => {
+          const clean = code.trim();
+          setSelectedCategory(null);
+          setSearchQuery(clean);
+          const match = products.find(
+            (p) => p.barcode && p.barcode.trim().toLowerCase() === clean.toLowerCase()
+          );
+          if (match) {
+            triggerToast(`Producto localizado: ${match.name} (Stock: ${match.current_stock} unid.).`);
+            return { status: "success", message: `Encontrado: ${match.name}` };
+          }
+          triggerToast(`Código ${clean} no encontrado en catálogo. Puedes crearlo con "Nuevo Producto".`);
+          return { status: "warning", message: `Sin coincidencias para ${clean}` };
+        }}
+        title="Buscar Producto en Almacén"
+        subtitle="Escanea un código de barras para filtrar el producto y ajustar su stock"
+        continuous={false}
       />
     </AdminLayoutShell>
   );

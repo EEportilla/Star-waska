@@ -90,8 +90,8 @@ export function ReportsHeader({
         </div>
 
         {/* Period Selector */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
-          <span className="text-[11px] font-semibold text-slate-500 px-1.5">Periodo:</span>
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs w-full sm:w-auto max-w-full overflow-x-auto">
+          <span className="hidden sm:inline text-[11px] font-semibold text-slate-500 px-1.5 flex-shrink-0">Periodo:</span>
           {(["shift", "today", "week", "month"] as const).map((p) => {
             const labels: Record<ReportPeriod, string> = {
               shift: "Turno Actual",
@@ -105,7 +105,7 @@ export function ReportsHeader({
                 key={p}
                 type="button"
                 onClick={() => onSelectPeriod(p)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                className={`px-2.5 py-1.5 sm:py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition-all ${
                   isSelected
                     ? "bg-white text-slate-900 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"

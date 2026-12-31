@@ -104,7 +104,7 @@ export function AdminLayoutShell({
             <button
               type="button"
               onClick={() => setIsMobileOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex-shrink-0"
+              className="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex-shrink-0"
               aria-label="Abrir Menú"
             >
               <Menu className="w-5 h-5" />

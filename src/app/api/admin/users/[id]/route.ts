@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import type { ManagedUser, UserRole } from '@/types';
+import type { DocumentType, ManagedUser, UserRole } from '@/types';
 import { requireAdminSession } from '@/lib/supabase/require-admin';
 import { getSupabaseAdminClient } from '@/lib/supabase/admin';
+import { roundMoney } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,14 +37,55 @@ function normalizePhone(raw: unknown): { value: string | null; valid: boolean } 
   return { value: trimmed, valid: true };
 }
 
+const PROFILE_SELECT =
+  'id, full_name, phone, role, is_active, can_order, document_type, document_number, company_name, business_type, default_address, default_district, credit_enabled, credit_limit, created_at, updated_at';
+
 interface ProfileRow {
   id: string;
   full_name: string;
   phone: string | null;
   role: UserRole;
   is_active: boolean;
+  can_order: boolean | null;
+  document_type: DocumentType | null;
+  document_number: string | null;
+  company_name: string | null;
+  business_type: string | null;
+  default_address: string | null;
+  default_district: string | null;
+  credit_enabled: boolean | null;
+  credit_limit: number | null;
   created_at: string;
   updated_at: string;
+}
+
+function normalizeOptionalText(raw: unknown, maxLen: number): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, maxLen);
+}
+
+function normalizeDocument(
+  rawType: unknown,
+  rawNumber: unknown
+): { type: DocumentType | null; number: string | null; error: string | null } {
+  const numStr = typeof rawNumber === 'string' ? rawNumber.replace(/\D/g, '') : '';
+  const typeStr = typeof rawType === 'string' ? rawType.trim().toLowerCase() : '';
+
+  if (!typeStr && !numStr) {
+    return { type: null, number: null, error: null };
+  }
+  if (typeStr !== 'dni' && typeStr !== 'ruc') {
+    return { type: null, number: null, error: 'El tipo de documento debe ser DNI o RUC.' };
+  }
+  if (typeStr === 'dni' && numStr.length !== 8) {
+    return { type: null, number: null, error: 'El DNI debe contener exactamente 8 dígitos numéricos.' };
+  }
+  if (typeStr === 'ruc' && numStr.length !== 11) {
+    return { type: null, number: null, error: 'El RUC debe contener exactamente 11 dígitos numéricos.' };
+  }
+  return { type: typeStr, number: numStr, error: null };
 }
 
 /**
@@ -83,7 +125,7 @@ export async function PATCH(
   try {
     const { data: existingData, error: fetchError } = await adminClient
       .from('profiles')
-      .select('id, full_name, phone, role, is_active, created_at, updated_at')
+      .select(PROFILE_SELECT)
       .eq('id', targetId)
       .single();
 
@@ -138,6 +180,62 @@ export async function PATCH(
       }
       nextIsActive = body.is_active;
     }
+
+    let nextCanOrder = existing.can_order === true;
+    if (body.can_order !== undefined) {
+      if (typeof body.can_order !== 'boolean') {
+        return NextResponse.json({ error: 'El permiso para pedir debe ser booleano.' }, { status: 400 });
+      }
+      nextCanOrder = body.can_order;
+    }
+
+    let nextCreditEnabled = existing.credit_enabled === true;
+    if (body.credit_enabled !== undefined) {
+      if (typeof body.credit_enabled !== 'boolean') {
+        return NextResponse.json({ error: 'El estado de crédito debe ser booleano.' }, { status: 400 });
+      }
+      nextCreditEnabled = body.credit_enabled;
+    }
+
+    let nextCreditLimit = roundMoney(Number(existing.credit_limit ?? 0));
+    if (body.credit_limit !== undefined) {
+      const parsedLimit = roundMoney(Number(body.credit_limit));
+      if (!Number.isFinite(parsedLimit) || parsedLimit < 0) {
+        return NextResponse.json({ error: 'El límite de crédito no puede ser negativo.' }, { status: 400 });
+      }
+      nextCreditLimit = parsedLimit;
+    }
+
+    let nextDocType = existing.document_type ?? null;
+    let nextDocNumber = existing.document_number ?? null;
+    if (body.document_type !== undefined || body.document_number !== undefined) {
+      const docCheck = normalizeDocument(
+        body.document_type !== undefined ? body.document_type : existing.document_type,
+        body.document_number !== undefined ? body.document_number : existing.document_number
+      );
+      if (docCheck.error) {
+        return NextResponse.json({ error: docCheck.error }, { status: 400 });
+      }
+      nextDocType = docCheck.type;
+      nextDocNumber = docCheck.number;
+    }
+
+    const nextCompanyName =
+      body.company_name !== undefined
+        ? normalizeOptionalText(body.company_name, 140)
+        : existing.company_name ?? null;
+    const nextBusinessType =
+      body.business_type !== undefined
+        ? normalizeOptionalText(body.business_type, 80)
+        : existing.business_type ?? null;
+    const nextDefaultAddress =
+      body.default_address !== undefined
+        ? normalizeOptionalText(body.default_address, 180)
+        : existing.default_address ?? null;
+    const nextDefaultDistrict =
+      body.default_district !== undefined
+        ? normalizeOptionalText(body.default_district, 80)
+        : existing.default_district ?? null;
 
     let newPassword: string | null = null;
     if (body.password !== undefined && body.password !== null && body.password !== '') {
@@ -199,10 +297,19 @@ export async function PATCH(
         phone: nextPhone,
         role: nextRole,
         is_active: nextIsActive,
+        can_order: nextRole === 'customer' ? nextCanOrder : true,
+        document_type: nextDocType,
+        document_number: nextDocNumber,
+        company_name: nextCompanyName,
+        business_type: nextBusinessType,
+        default_address: nextDefaultAddress,
+        default_district: nextDefaultDistrict,
+        credit_enabled: nextRole === 'customer' ? nextCreditEnabled : false,
+        credit_limit: nextRole === 'customer' && nextCreditEnabled ? nextCreditLimit : 0,
         updated_at: nowIso,
       })
       .eq('id', targetId)
-      .select('id, full_name, phone, role, is_active, created_at, updated_at')
+      .select(PROFILE_SELECT)
       .single();
 
     if (updateProfileError || !updatedData) {
@@ -238,6 +345,15 @@ export async function PATCH(
             phone: existing.phone,
             role: existing.role,
             is_active: existing.is_active,
+            can_order: existing.can_order === true,
+            document_type: existing.document_type,
+            document_number: existing.document_number,
+            company_name: existing.company_name,
+            business_type: existing.business_type,
+            default_address: existing.default_address,
+            default_district: existing.default_district,
+            credit_enabled: existing.credit_enabled === true,
+            credit_limit: existing.credit_limit ?? 0,
             updated_at: existing.updated_at,
           })
           .eq('id', targetId);
@@ -280,6 +396,15 @@ export async function PATCH(
       phone: updatedProfile.phone ?? null,
       role: updatedProfile.role,
       is_active: updatedProfile.is_active,
+      can_order: updatedProfile.can_order === true,
+      document_type: updatedProfile.document_type ?? null,
+      document_number: updatedProfile.document_number ?? null,
+      company_name: updatedProfile.company_name ?? null,
+      business_type: updatedProfile.business_type ?? null,
+      default_address: updatedProfile.default_address ?? null,
+      default_district: updatedProfile.default_district ?? null,
+      credit_enabled: updatedProfile.credit_enabled === true,
+      credit_limit: roundMoney(Number(updatedProfile.credit_limit ?? 0)),
       created_at: updatedProfile.created_at,
       updated_at: updatedProfile.updated_at,
       last_sign_in_at: updatedAuthUser.last_sign_in_at || null,

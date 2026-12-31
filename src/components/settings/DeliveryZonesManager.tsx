@@ -209,7 +209,101 @@ export function DeliveryZonesManager({
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Mobile Cards View (< md) */}
+      <div className="md:hidden divide-y divide-slate-200">
+        {zones.length === 0 ? (
+          <div className="py-10 px-4 text-center text-sm text-slate-500">
+            No hay zonas registradas. Crea la primera zona de cobertura para activar envíos.
+          </div>
+        ) : (
+          zones.map((zone) => {
+            const isBusy = togglingId === zone.id;
+            return (
+              <div
+                key={zone.id}
+                className={`p-4 space-y-3 ${!zone.is_active ? "bg-slate-50/70" : "bg-white"}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <MapPin className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p
+                        className={`font-bold text-sm truncate ${
+                          zone.is_active ? "text-slate-900" : "text-slate-500 line-through"
+                        }`}
+                      >
+                        {zone.name}
+                      </p>
+                      <p className="text-[11px] text-slate-500 font-mono">
+                        {zone.center_lat.toFixed(4)}, {zone.center_lng.toFixed(4)}
+                      </p>
+                    </div>
+                  </div>
+                  {zone.is_active ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex-shrink-0">
+                      Activa
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 flex-shrink-0">
+                      Inactiva
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">Tarifa</span>
+                    <span className="font-mono font-black text-slate-900">{formatCurrency(zone.fee)}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">Mínimo</span>
+                    <span className="font-mono font-semibold text-slate-700">
+                      {zone.min_order_amount > 0 ? formatCurrency(zone.min_order_amount) : "S/ 0"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-500 block">Tiempo</span>
+                    <span className="font-mono font-semibold text-slate-700">{zone.estimated_minutes} min</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(zone)}
+                    disabled={isBusy}
+                    className="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Editar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleZone(zone)}
+                    disabled={isBusy}
+                    className={`py-2.5 px-3 rounded-xl border font-bold text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 ${
+                      zone.is_active
+                        ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
+                        : "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
+                    }`}
+                  >
+                    {isBusy ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : zone.is_active ? (
+                      "Desactivar"
+                    ) : (
+                      "Activar"
+                    )}
+                  </button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table View (>= md) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-sm text-slate-700">
           <thead className="bg-slate-100 text-slate-600 font-bold uppercase tracking-wider text-xs border-b border-slate-200">
             <tr>

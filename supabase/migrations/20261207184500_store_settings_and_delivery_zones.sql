@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
     phone TEXT NOT NULL DEFAULT '+51 964 123 456',
     whatsapp TEXT NOT NULL DEFAULT '51964123456',
     address TEXT NOT NULL DEFAULT 'Av. San Carlos 1980',
-    city TEXT NOT NULL DEFAULT 'Huancayo, Perú',
+    city TEXT NOT NULL DEFAULT 'Perú',
     opening_hours TEXT NOT NULL DEFAULT 'Lun - Dom: 10:00 AM - 11:30 PM',
     store_lat NUMERIC(10,7) NOT NULL DEFAULT -12.0683000 CHECK (store_lat BETWEEN -90 AND 90),
     store_lng NUMERIC(10,7) NOT NULL DEFAULT -75.2104000 CHECK (store_lng BETWEEN -180 AND 180),
@@ -52,7 +52,7 @@ INSERT INTO public.delivery_zones (name, fee, min_order_amount, estimated_minute
 SELECT v.name, v.fee, v.min_order_amount, v.estimated_minutes, v.center_lat, v.center_lng, v.display_order, true
 FROM (
     VALUES
-        ('Huancayo Centro', 5.00, 0.00, 30, -12.0683000, -75.2104000, 1),
+        ('Zona Centro', 5.00, 0.00, 30, -12.0683000, -75.2104000, 1),
         ('El Tambo', 6.00, 0.00, 35, -12.0532000, -75.2215000, 2),
         ('Chilca', 6.00, 0.00, 35, -12.0825000, -75.2048000, 3),
         ('Pilcomayo', 8.00, 30.00, 45, -12.0450000, -75.2530000, 4),

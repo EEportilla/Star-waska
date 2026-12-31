@@ -211,16 +211,29 @@ BEGIN
     WHERE email IN ('admin@starwaska.pe', 'cajero@starwaska.pe', 'repartidor@starwaska.pe', 'cliente@starwaska.pe')
       AND id NOT IN (SELECT id FROM auth.identities);
 
-    -- 6. Sincronizar perfiles en public.profiles
-    INSERT INTO public.profiles (id, full_name, phone, role, is_active)
-    VALUES 
-        (v_admin_id, 'Efraín Portilla', '987654321', 'admin', true),
-        (v_cashier_id, 'Carlos Cajero (Mostrador 01)', '987654322', 'cashier', true),
-        (v_driver_id, 'Jorge Quispe (Motorizado 01)', '954321987', 'driver', true),
-        (v_customer_id, 'María Cliente B2B', '978112233', 'customer', true)
+    -- 6. Sincronizar perfiles en public.profiles (incluyendo ficha B2B demo para cliente@starwaska.pe)
+    INSERT INTO public.profiles (
+        id, full_name, phone, role, is_active, can_order,
+        document_type, document_number, company_name, business_type,
+        default_address, default_district, credit_enabled, credit_limit
+    )
+    VALUES
+        (v_admin_id, 'Efraín Portilla', '987654321', 'admin', true, true, NULL, NULL, NULL, NULL, NULL, NULL, false, 0),
+        (v_cashier_id, 'Carlos Cajero (Mostrador 01)', '987654322', 'cashier', true, true, NULL, NULL, NULL, NULL, NULL, NULL, false, 0),
+        (v_driver_id, 'Jorge Quispe (Motorizado 01)', '954321987', 'driver', true, true, NULL, NULL, NULL, NULL, NULL, NULL, false, 0),
+        (v_customer_id, 'María Cliente B2B', '978112233', 'customer', true, true, 'ruc', '20568941231', 'Bodega San Carlos E.I.R.L.', 'Bodega / Minimarket', 'Av. Giráldez 480', 'Zona Centro', true, 1500.00)
     ON CONFLICT (id) DO UPDATE SET
         full_name = EXCLUDED.full_name,
         role = EXCLUDED.role,
-        is_active = true;
+        is_active = true,
+        can_order = EXCLUDED.can_order,
+        document_type = EXCLUDED.document_type,
+        document_number = EXCLUDED.document_number,
+        company_name = EXCLUDED.company_name,
+        business_type = EXCLUDED.business_type,
+        default_address = EXCLUDED.default_address,
+        default_district = EXCLUDED.default_district,
+        credit_enabled = EXCLUDED.credit_enabled,
+        credit_limit = EXCLUDED.credit_limit;
 
 END $$;

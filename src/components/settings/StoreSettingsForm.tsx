@@ -46,6 +46,9 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
   const [freeDeliveryMin, setFreeDeliveryMin] = useState(
     String(initialSettings.free_delivery_min_amount ?? 0)
   );
+  const [requireClientApproval, setRequireClientApproval] = useState(
+    initialSettings.require_client_approval !== false
+  );
 
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -71,6 +74,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
     setStoreLat(initialSettings.store_lat);
     setStoreLng(initialSettings.store_lng);
     setFreeDeliveryMin(String(initialSettings.free_delivery_min_amount ?? 0));
+    setRequireClientApproval(initialSettings.require_client_approval !== false);
   }, [initialSettings]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -105,6 +109,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
       store_lat: storeLat,
       store_lng: storeLng,
       free_delivery_min_amount: parsedFreeMin,
+      require_client_approval: requireClientApproval,
     });
 
     if (!isMountedRef.current) return;
@@ -315,6 +320,26 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                 />
               </div>
             </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-bold text-slate-900 block">
+                Exigir aprobación comercial del gerente para pedir (Modo B2B)
+              </span>
+              <span className="text-xs text-slate-600 block mt-0.5">
+                {requireClientApproval
+                  ? "Solo clientes con la casilla 'Habilitado para pedir' marcada en Usuarios pueden enviar pedidos."
+                  : "Abierto: permite pedidos de clientes invitados sin aprobación previa."}
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={requireClientApproval}
+              onChange={(e) => setRequireClientApproval(e.target.checked)}
+              aria-label="Exigir aprobación comercial para pedir"
+              className="w-4 h-4 accent-amber-600 cursor-pointer flex-shrink-0"
+            />
           </div>
         </div>
 

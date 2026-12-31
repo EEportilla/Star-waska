@@ -520,7 +520,7 @@ export default function PublicTrackingPage() {
                 driverName={tracking.driver_first_name}
                 driverUpdatedAt={tracking.driver_location_updated_at}
                 status={tracking.status}
-                heightClassName="h-96"
+                heightClassName="h-64 sm:h-96"
               />
 
               {tracking.status === "in_transit" && !tracking.driver_lat && (

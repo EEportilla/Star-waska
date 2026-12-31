@@ -227,13 +227,13 @@ export default function AdminDashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <div
               role="group"
               aria-label="Seleccionar periodo del dashboard"
-              className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200"
+              className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 max-w-full overflow-x-auto flex-1 sm:flex-initial"
             >
-              <Calendar className="w-4 h-4 text-slate-500 ml-2 mr-1.5 hidden sm:block" />
+              <Calendar className="w-4 h-4 text-slate-500 ml-2 mr-1.5 hidden sm:block flex-shrink-0" />
               {PERIOD_OPTIONS.map((opt) => {
                 const active = selectedPeriod === opt.value;
                 return (
@@ -242,7 +242,7 @@ export default function AdminDashboardPage() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setSelectedPeriod(opt.value)}
-                    className={`px-3.5 py-1.5 rounded-lg text-sm font-bold transition-all ${
+                    className={`px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
                       active
                         ? "bg-white text-slate-900 shadow-sm border border-slate-200"
                         : "text-slate-600 hover:text-slate-900"

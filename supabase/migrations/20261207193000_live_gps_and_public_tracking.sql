@@ -227,7 +227,7 @@ BEGIN
         'store', jsonb_build_object(
             'business_name', COALESCE(v_store.business_name, 'StarWaska'),
             'address', COALESCE(v_store.address, 'Av. San Carlos 1980'),
-            'city', COALESCE(v_store.city, 'Huancayo, Perú'),
+            'city', COALESCE(v_store.city, 'Perú'),
             'whatsapp', COALESCE(v_store.whatsapp, ''),
             'phone', COALESCE(v_store.phone, ''),
             'store_lat', COALESCE(v_store.store_lat, -12.0683),
