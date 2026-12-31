@@ -1,11 +1,16 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { Product, Category, CartItem, PaymentMethod, StoreSettings, DeliveryZone } from "@/types";
+import { Product, Category, CartItem, PaymentMethod, Profile, StoreSettings, DeliveryZone } from "@/types";
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from "@/lib/data/mock-data";
 import { getProducts, getCategories } from "@/lib/services/catalog-service";
 import { createOnlineDeliveryOrder, DeliveryOrderResult } from "@/lib/services/delivery-service";
 import { getCurrentUserProfile } from "@/lib/services/auth-service";
+import {
+  REPEAT_ORDER_STORAGE_KEY,
+  RepeatOrderPayloadItem,
+} from "@/lib/services/client-orders-service";
+import { createClient } from "@/lib/supabase/client";
 import {
   DEFAULT_STORE_SETTINGS,
   DEFAULT_DELIVERY_ZONES,
@@ -56,8 +61,10 @@ const ICON_MAP: Record<string, LucideIcon> = {
 export default function ShopPage() {
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [deliveryZones, setDeliveryZones] = useState<DeliveryZone[]>(DEFAULT_DELIVERY_ZONES);
+  const [currentProfile, setCurrentProfile] = useState<Profile | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -74,11 +81,38 @@ export default function ShopPage() {
       setCategories(fetchedCategories);
       setStoreSettings(fetchedSettings);
       setDeliveryZones(fetchedZones);
+      setCatalogLoaded(true);
     }
     loadCatalog();
     return () => {
       isMounted = false;
     };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    const syncProfile = async () => {
+      const { profile } = await getCurrentUserProfile();
+      if (isMounted) setCurrentProfile(profile);
+    };
+    syncProfile();
+
+    try {
+      const supabase = createClient();
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange(() => {
+        syncProfile();
+      });
+      return () => {
+        isMounted = false;
+        subscription.unsubscribe();
+      };
+    } catch {
+      return () => {
+        isMounted = false;
+      };
+    }
   }, []);
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -154,7 +188,7 @@ export default function ShopPage() {
     };
   }, []);
 
-  const triggerToast = (msg: string) => {
+  const triggerToast = useCallback((msg: string) => {
     setNotification(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => {
@@ -162,8 +196,79 @@ export default function ShopPage() {
         setNotification((curr) => (curr === msg ? null : curr));
       }
       toastTimerRef.current = null;
-    }, 3000);
-  };
+    }, 3500);
+  }, []);
+
+  // Hidratar "Repetir Pedido" desde /mis-pedidos validando stock real vigente
+  useEffect(() => {
+    if (!catalogLoaded || typeof window === "undefined") return;
+
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(REPEAT_ORDER_STORAGE_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(REPEAT_ORDER_STORAGE_KEY);
+    } catch {
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(raw) as RepeatOrderPayloadItem[];
+      if (!Array.isArray(parsed) || parsed.length === 0) return;
+
+      // Consolidar cantidades por productId para evitar duplicados y bypass de stock
+      const requestedByProduct = new Map<string, number>();
+      for (const reqItem of parsed.slice(0, 100)) {
+        if (!reqItem || typeof reqItem.productId !== "string") continue;
+        const qty = Number(reqItem.quantity);
+        if (!Number.isFinite(qty)) continue;
+        const safeIntQty = Math.floor(qty);
+        if (safeIntQty <= 0) continue;
+        requestedByProduct.set(
+          reqItem.productId,
+          (requestedByProduct.get(reqItem.productId) || 0) + safeIntQty
+        );
+      }
+
+      const hydrated: CartItem[] = [];
+      let adjustedOrSkipped = 0;
+
+      for (const [productId, totalRequestedQty] of requestedByProduct.entries()) {
+        const product = products.find((p) => p.id === productId && p.is_active !== false);
+        if (!product || product.current_stock <= 0) {
+          adjustedOrSkipped += 1;
+          continue;
+        }
+
+        const safeQty = Math.min(totalRequestedQty, product.current_stock);
+        if (safeQty < totalRequestedQty) adjustedOrSkipped += 1;
+
+        hydrated.push({
+          product,
+          quantity: safeQty,
+          unit_type: "unit",
+        });
+      }
+
+      if (hydrated.length > 0) {
+        setCartItems(hydrated);
+        setIsCartOpen(true);
+        triggerToast(
+          adjustedOrSkipped > 0
+            ? `Pedido cargado al carrito (${adjustedOrSkipped} producto(s) ajustado(s) por stock disponible).`
+            : `Se cargaron ${hydrated.length} producto(s) de tu pedido anterior al carrito.`
+        );
+      } else {
+        triggerToast("Los productos de ese pedido no tienen stock disponible actualmente.");
+      }
+
+      if (window.location.search.includes("repeat=1")) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+    } catch {
+      // Ignorar payload corrupto
+    }
+  }, [catalogLoaded, products, triggerToast]);
 
   // Cart total count
   const cartTotalCount = cartItems.reduce((acc, ci) => acc + ci.quantity, 0);
@@ -480,6 +585,12 @@ export default function ShopPage() {
         deliveryFee={deliveryZones[0]?.fee ?? 5.0}
         deliveryZones={deliveryZones}
         freeDeliveryMinAmount={storeSettings.free_delivery_min_amount}
+        currentProfile={currentProfile}
+        requireClientApproval={storeSettings.require_client_approval}
+        onOpenAuth={() => {
+          setIsCheckoutOpen(false);
+          setIsAuthOpen(true);
+        }}
         isSubmitting={isSubmittingOrder}
         submitError={checkoutError}
         onClose={() => {

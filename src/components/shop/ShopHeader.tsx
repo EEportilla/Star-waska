@@ -13,6 +13,7 @@ import {
   Store,
   Truck,
   LogOut,
+  Package,
 } from "lucide-react";
 import { getCurrentUserProfile, signOutUser, ROLE_LABELS } from "@/lib/services/auth-service";
 import { createClient } from "@/lib/supabase/client";
@@ -155,6 +156,15 @@ export function ShopHeader({
           {/* Estado de Autenticación Dinámico */}
           {currentUser ? (
             <div className="flex items-center gap-2">
+              <Link
+                href="/mis-pedidos"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs sm:text-sm transition-colors"
+                title="Ver mis pedidos, seguimiento en vivo y comprobantes"
+              >
+                <Package className="w-4 h-4 text-amber-700" />
+                <span className="hidden sm:inline">Mis Pedidos</span>
+              </Link>
+
               {/* Acceso Rápido al Panel según Rol Operativo */}
               {currentUser.role === "admin" && (
                 <Link

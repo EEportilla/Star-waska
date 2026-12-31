@@ -11,6 +11,7 @@ export const PROTECTED_ROUTES: ReadonlyArray<{
   { prefix: '/configuracion', roles: ['admin'] },
   { prefix: '/pos', roles: ['admin', 'cashier'] },
   { prefix: '/delivery', roles: ['admin', 'driver'] },
+  { prefix: '/mis-pedidos', roles: ['admin', 'cashier', 'driver', 'customer'] },
 ];
 
 export function matchProtectedRoute(pathname: string) {
