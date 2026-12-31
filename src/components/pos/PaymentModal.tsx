@@ -110,7 +110,7 @@ export function PaymentModal({
         {/* Header */}
         <div className="p-3.5 sm:p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 flex-shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-primary text-emerald-400 flex items-center justify-center flex-shrink-0">
               <Receipt className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -159,8 +159,8 @@ export function PaymentModal({
                 }}
                 className={`p-3 rounded-xl border text-center flex flex-col items-center gap-1.5 transition-all ${
                   method === "cash"
-                    ? "bg-amber-500 text-white border-amber-500 font-bold shadow-sm"
-                    : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                    ? "bg-primary text-white border-primary font-bold shadow-sm"
+                    : "bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border-zinc-200"
                 }`}
               >
                 <Coins className="w-5 h-5" />
@@ -217,7 +217,7 @@ export function PaymentModal({
                     setAmountPaidInput(e.target.value);
                     setErrorMsg("");
                   }}
-                  className="w-full sm:w-44 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-right text-base font-black text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full sm:w-44 bg-white border border-zinc-300 rounded-lg px-3 py-1.5 text-right text-base font-black text-zinc-900 font-mono focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                   autoFocus
                 />
               </div>
@@ -257,7 +257,7 @@ export function PaymentModal({
                 <p>
                   Muestra el código QR al cliente o procesa la tarjeta en el POS físico.
                 </p>
-                <p className="text-amber-800 font-bold">
+                <p className="text-emerald-700 font-bold">
                   Monto: {formatCurrency(total)}
                 </p>
               </div>
@@ -309,7 +309,7 @@ export function PaymentModal({
             <button
               type="submit"
               disabled={isInsufficient || isSubmitting}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all"
+              className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all"
             >
               {isSubmitting ? (
                 <>

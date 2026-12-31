@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
 import { InventoryKardex, Product } from '@/types';
-import { computeProductPricing } from '@/lib/pricing';
+import { attachProductPricing } from '@/lib/pricing';
 
 export interface RecordMovementParams {
   productId: string;
@@ -26,20 +26,32 @@ const KARDEX_SELECT_COLUMNS =
   'id, product_id, order_id, movement_type, quantity, previous_stock, final_stock, notes, created_by, created_at, product:products(id, name, barcode, price, current_stock, min_stock_alert, is_active)';
 
 const PRODUCT_SELECT_COLUMNS =
-  'id, category_id, name, barcode, description, price, cost_price, current_stock, min_stock_alert, image_url, is_active, created_at, updated_at';
+  'id, category_id, name, barcode, case_barcode, description, price, cost_price, units_per_case, case_price, tier_price_3_plus, current_stock, min_stock_alert, image_url, is_active, created_at, updated_at';
 
 function mapDbProduct(row: Record<string, unknown>): Product {
   const unitPrice = Number(row.price);
   const rawCost = row.cost_price;
-  const pricing = computeProductPricing(unitPrice);
-  return {
+  const rawCasePrice = row.case_price;
+  const rawTier3 = row.tier_price_3_plus;
+  const rawUnitsPerCase = row.units_per_case;
+  return attachProductPricing({
     ...row,
     price: unitPrice,
     cost_price: rawCost !== null && rawCost !== undefined ? Number(rawCost) : undefined,
-    case_price: pricing.case_price,
-    tier_price_3_plus: pricing.tier_price_3_plus,
-    units_per_case: pricing.units_per_case,
-  } as Product;
+    units_per_case:
+      rawUnitsPerCase !== null && rawUnitsPerCase !== undefined
+        ? Math.max(1, Math.floor(Number(rawUnitsPerCase)))
+        : 12,
+    case_price:
+      rawCasePrice !== null && rawCasePrice !== undefined && Number(rawCasePrice) > 0
+        ? Number(rawCasePrice)
+        : null,
+    tier_price_3_plus:
+      rawTier3 !== null && rawTier3 !== undefined && Number(rawTier3) > 0
+        ? Number(rawTier3)
+        : null,
+    case_barcode: typeof row.case_barcode === 'string' ? row.case_barcode : null,
+  } as Product);
 }
 
 /**
@@ -153,6 +165,22 @@ export async function saveProductToDb(productData: Partial<Product>): Promise<Sa
     return { success: false, error: 'El nombre del producto es obligatorio.' };
   }
 
+  const cleanUnitsPerCase = Math.max(1, Math.floor(Number(productData.units_per_case ?? 12)));
+  const cleanCasePrice =
+    productData.case_price !== null &&
+    productData.case_price !== undefined &&
+    Number(productData.case_price) > 0
+      ? Number(Number(productData.case_price).toFixed(2))
+      : null;
+  const cleanTier3Price =
+    cleanCasePrice !== null &&
+    productData.tier_price_3_plus !== null &&
+    productData.tier_price_3_plus !== undefined &&
+    Number(productData.tier_price_3_plus) > 0
+      ? Number(Number(productData.tier_price_3_plus).toFixed(2))
+      : null;
+  const cleanCaseBarcode = productData.case_barcode?.trim() || null;
+
   try {
     if (productData.id && !productData.id.startsWith('prod-')) {
       const { data, error } = await supabase
@@ -161,9 +189,13 @@ export async function saveProductToDb(productData: Partial<Product>): Promise<Sa
           name: cleanName,
           category_id: productData.category_id || null,
           barcode: productData.barcode?.trim() || null,
+          case_barcode: cleanCaseBarcode,
           description: productData.description?.trim() || null,
           price: Number(productData.price ?? 0),
           cost_price: Number(productData.cost_price ?? 0),
+          units_per_case: cleanUnitsPerCase,
+          case_price: cleanCasePrice,
+          tier_price_3_plus: cleanTier3Price,
           min_stock_alert: Number(productData.min_stock_alert ?? 5),
           image_url: productData.image_url?.trim() || null,
           updated_at: new Date().toISOString(),
@@ -194,9 +226,13 @@ export async function saveProductToDb(productData: Partial<Product>): Promise<Sa
         name: cleanName,
         category_id: productData.category_id || null,
         barcode: productData.barcode?.trim() || null,
+        case_barcode: cleanCaseBarcode,
         description: productData.description?.trim() || null,
         price: Number(productData.price ?? 0),
         cost_price: Number(productData.cost_price ?? 0),
+        units_per_case: cleanUnitsPerCase,
+        case_price: cleanCasePrice,
+        tier_price_3_plus: cleanTier3Price,
         current_stock: 0,
         min_stock_alert: Number(productData.min_stock_alert ?? 5),
         image_url: productData.image_url?.trim() || null,

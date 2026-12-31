@@ -3,8 +3,36 @@
 @tailwind utilities;
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #fafafa;
+  --foreground: #18181b;
+  --primary: #2c6e91;
+  --primary-hover: #225773;
+  --primary-soft: #eef5f9;
+  --primary-foreground: #ffffff;
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-foreground: #ffffff;
+}
+
+@layer utilities {
+  .bg-primary {
+    background-color: var(--primary);
+  }
+  .hover\:bg-primary-hover:hover {
+    background-color: var(--primary-hover);
+  }
+  .bg-primary-soft {
+    background-color: var(--primary-soft);
+  }
+  .text-primary {
+    color: var(--primary);
+  }
+  .border-primary {
+    border-color: var(--primary);
+  }
+  .peer:checked ~ .peer-checked\:bg-primary {
+    background-color: var(--primary);
+  }
 }
 
 body {
@@ -20,14 +48,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f4f4f5;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d4d4d8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #a1a1aa;
 }

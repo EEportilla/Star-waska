@@ -147,9 +147,9 @@ export function CashShiftModal({
           <div className="flex items-center gap-2.5 min-w-0">
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center border flex-shrink-0 ${
-                mode === "open"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-amber-50 text-amber-800 border-amber-200"
+                  mode === "open"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-primary text-emerald-400 border-primary"
               }`}
             >
               {mode === "open" ? (
@@ -240,7 +240,7 @@ export function CashShiftModal({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Ej. Turno mañana — sencillo verificado en billetes de S/ 10 y monedas"
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500"
+                  className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </>
@@ -250,7 +250,7 @@ export function CashShiftModal({
               <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pb-2 border-b border-slate-200">
                   <span className="inline-flex items-center gap-1 font-semibold">
-                    <Clock className="w-3.5 h-3.5 text-amber-600" />
+                    <Clock className="w-3.5 h-3.5 text-zinc-500" />
                     Abierto: {formatDatePeru(activeShift.opened_at)}
                   </span>
                   <span className="font-mono font-bold text-slate-700">
@@ -278,7 +278,7 @@ export function CashShiftModal({
 
                 <div className="flex justify-between pt-2 border-t border-slate-200 text-sm font-black text-slate-900">
                   <span>Efectivo esperado en gaveta:</span>
-                  <span className="font-mono text-amber-700">
+                  <span className="font-mono text-zinc-900">
                     {formatCurrency(activeShift.expected_cash)}
                   </span>
                 </div>
@@ -311,7 +311,7 @@ export function CashShiftModal({
                   htmlFor="counted-cash-input"
                   className="text-xs font-bold text-slate-700 flex items-center gap-1.5"
                 >
-                  <Calculator className="w-3.5 h-3.5 text-amber-600" />
+                  <Calculator className="w-3.5 h-3.5 text-zinc-600" />
                   <span>Efectivo Contado Físicamente en Gaveta (S/) *</span>
                 </label>
                 <input
@@ -326,7 +326,7 @@ export function CashShiftModal({
                     setErrorMessage(null);
                   }}
                   placeholder={activeShift.expected_cash.toFixed(2)}
-                  className="w-full px-3.5 py-2.5 text-lg font-black font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500"
+                  className="w-full px-3.5 py-2.5 text-lg font-black font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
 
@@ -376,7 +376,7 @@ export function CashShiftModal({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Ej. Todo conforme, efectivo entregado a gerencia"
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500"
+                  className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </>
@@ -411,7 +411,7 @@ export function CashShiftModal({
               className={`flex-1 py-3 sm:py-2.5 px-4 rounded-xl text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50 ${
                 mode === "open"
                   ? "bg-emerald-600 hover:bg-emerald-700"
-                  : "bg-amber-600 hover:bg-amber-700"
+                  : "bg-primary hover:bg-primary-hover"
               }`}
             >
               {isSubmitting ? (

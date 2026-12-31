@@ -153,7 +153,7 @@ export function OrderConfirmationModal({
           {/* Delivery destination */}
           <div className="space-y-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
             <div className="flex items-start gap-2">
-              <MapPin className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+              <MapPin className="w-4 h-4 text-zinc-600 flex-shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold text-slate-900 block">Punto de Entrega</span>
                 <p className="text-slate-600">{delivery.delivery_address}</p>
@@ -187,9 +187,9 @@ export function OrderConfirmationModal({
               <span>Costo de Envío:</span>
               <span className="font-mono">{formatCurrency(order.delivery_fee)}</span>
             </div>
-            <div className="flex justify-between text-sm font-black text-slate-900 pt-1.5 border-t border-slate-200">
+            <div className="flex justify-between text-sm font-black text-zinc-900 pt-1.5 border-t border-zinc-200">
               <span>TOTAL A PAGAR:</span>
-              <span className="text-base text-amber-700 font-mono">
+              <span className="text-base text-emerald-700 font-mono">
                 {formatCurrency(order.total)}
               </span>
             </div>
@@ -209,7 +209,7 @@ export function OrderConfirmationModal({
           <Link
             href={`/rastreo?code=${encodeURIComponent(order.order_number)}`}
             onClick={onClose}
-            className="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
+            className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
           >
             <Navigation className="w-4 h-4" />
             <span>Rastrear mi Pedido en Vivo</span>
@@ -218,7 +218,7 @@ export function OrderConfirmationModal({
           <button
             type="button"
             onClick={handleCopyCode}
-            className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
+            className="w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
           >
             {copied ? (
               <>
@@ -227,7 +227,7 @@ export function OrderConfirmationModal({
               </>
             ) : (
               <>
-                <Copy className="w-4 h-4 text-amber-400" />
+                <Copy className="w-4 h-4 text-zinc-300" />
                 <span>Copiar Código de Pedido</span>
               </>
             )}

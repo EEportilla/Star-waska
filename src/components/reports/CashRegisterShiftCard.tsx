@@ -174,7 +174,7 @@ export function CashRegisterShiftCard({
               </div>
               <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-amber-500 h-full rounded-full"
+                  className="bg-primary h-full rounded-full"
                   style={{
                     width: `${report.totalSales > 0 ? (report.totalPosSales / report.totalSales) * 100 : 0}%`,
                   }}

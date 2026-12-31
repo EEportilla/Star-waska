@@ -496,7 +496,7 @@ export default function AdminDashboardPage() {
                             </div>
                             <div className="mt-2 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                               <div
-                                className="h-full bg-amber-500 rounded-full transition-all duration-300"
+                                className="h-full bg-primary rounded-full transition-all duration-300"
                                 style={{ width: `${barWidth}%` }}
                               />
                             </div>
@@ -829,7 +829,7 @@ export default function AdminDashboardPage() {
 
             <Link
               href="/inventario"
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm transition-colors shadow-sm"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors shadow-sm"
             >
               <span>Gestionar Stock en Inventario</span>
               <ArrowRight className="w-4 h-4" />

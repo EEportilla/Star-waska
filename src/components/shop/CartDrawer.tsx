@@ -63,7 +63,7 @@ export function CartDrawer({
           {/* Header */}
           <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-primary text-emerald-400 flex items-center justify-center">
                 <Building2 className="w-4 h-4" />
               </div>
               <div>
@@ -121,9 +121,9 @@ export function CartDrawer({
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
                         <span className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${
-                          isCase ? "bg-amber-100 text-amber-900 border border-amber-200" : "bg-slate-200 text-slate-700"
+                          isCase ? "bg-primary text-white" : "bg-zinc-200 text-zinc-700"
                         }`}>
-                          {isCase ? `Caja x ${UNITS_PER_CASE}` : "Unidad"}
+                          {isCase ? `Caja x ${item.product.units_per_case || UNITS_PER_CASE}` : "Unidad"}
                         </span>
                       </div>
 
@@ -196,9 +196,9 @@ export function CartDrawer({
                   </span>
                   <span className="font-semibold text-slate-900 font-mono">{formatCurrency(deliveryFee)}</span>
                 </div>
-                <div className="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-200">
+                <div className="flex justify-between text-base font-black text-zinc-900 pt-2 border-t border-zinc-200">
                   <span>TOTAL B2B:</span>
-                  <span className="text-xl text-amber-700 font-mono">
+                  <span className="text-xl text-emerald-700 font-mono">
                     {formatCurrency(total)}
                   </span>
                 </div>
@@ -207,7 +207,7 @@ export function CartDrawer({
               <button
                 type="button"
                 onClick={onProceedToCheckout}
-                className="w-full py-3.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
+                className="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
               >
                 <span>Generar Orden de Compra B2B</span>
                 <ArrowRight className="w-4 h-4" />

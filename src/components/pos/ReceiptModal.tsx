@@ -172,7 +172,7 @@ export function ReceiptModal({ sale, onCloseAndReset }: ReceiptModalProps) {
           <button
             type="button"
             onClick={onCloseAndReset}
-            className="flex-1 py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
+            className="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Nueva Venta</span>

@@ -99,10 +99,11 @@ export interface Product {
   barcode?: string | null;
   description?: string | null;
   price: number; // Precio minorista unitario
-  case_price?: number; // Precio mayorista por caja/fardo
-  units_per_case?: number; // Unidades por caja (ej: 12 o 24)
+  case_price?: number | null; // Precio mayorista por caja/fardo (null = solo venta por unidad)
+  units_per_case?: number; // Unidades por caja (ej: 6, 12, 24)
   wholesale_min_qty?: number; // Mínimo para precio mayorista
-  tier_price_3_plus?: number; // Precio mayorista volumen 3+ cajas
+  tier_price_3_plus?: number | null; // Precio mayorista volumen 3+ cajas (opcional)
+  case_barcode?: string | null; // Código de barras de la caja cerrada (opcional)
   cost_price?: number;
   current_stock: number;
   min_stock_alert: number;
@@ -155,7 +156,7 @@ export interface Payment {
   amount_paid: number;
   change_given: number;
   transaction_reference?: string | null;
-  status: 'completed' | 'pending' | 'failed';
+  status: 'completed' | 'pending' | 'failed' | 'refunded';
   paid_at: string;
 }
 

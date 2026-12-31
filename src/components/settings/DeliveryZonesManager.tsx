@@ -204,7 +204,7 @@ export function DeliveryZonesManager({
           onClick={openCreateModal}
           className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center gap-2 shadow-sm transition-colors"
         >
-          <Plus className="w-4 h-4 text-amber-400" />
+          <Plus className="w-4 h-4 text-emerald-400" />
           <span>Nueva Zona</span>
         </button>
       </div>
@@ -464,7 +464,7 @@ export function DeliveryZonesManager({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Ej. El Tambo"
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                   />
                 </div>
 
@@ -480,7 +480,7 @@ export function DeliveryZonesManager({
                     step="0.01"
                     value={fee}
                     onChange={(e) => setFee(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                   />
                 </div>
               </div>
@@ -497,7 +497,7 @@ export function DeliveryZonesManager({
                     step="0.01"
                     value={minOrder}
                     onChange={(e) => setMinOrder(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20"
                   />
                 </div>
 
@@ -512,7 +512,7 @@ export function DeliveryZonesManager({
                     max={360}
                     value={estMinutes}
                     onChange={(e) => setEstMinutes(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20"
                   />
                 </div>
 
@@ -526,7 +526,7 @@ export function DeliveryZonesManager({
                     min={0}
                     value={displayOrder}
                     onChange={(e) => setDisplayOrder(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                    className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20"
                   />
                 </div>
               </div>

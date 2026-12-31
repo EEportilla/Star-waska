@@ -98,20 +98,20 @@ export function B2BOrderMatrixModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in select-none">
-      <div className="w-full max-w-5xl bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-zinc-900/60 backdrop-blur-sm select-none">
+      <div className="w-full max-w-5xl bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="p-4 border-b border-zinc-200 flex items-center justify-between bg-zinc-50">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 border border-amber-200 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-primary text-emerald-400 flex items-center justify-center">
               <Table className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-black text-slate-900">
+                <h2 className="text-sm sm:text-base font-black text-zinc-900">
                   Matriz de Pedido Mayorista B2B (Cajas & Fardos)
                 </h2>
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200">
                   Venta por Volumen
                 </span>
               </div>
@@ -136,7 +136,7 @@ export function B2BOrderMatrixModal({
               onClick={() => setSelectedCat(null)}
               className={`px-3 py-1 rounded-lg font-bold border transition-all ${
                 selectedCat === null
-                  ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                  ? "bg-slate-900 text-white border-slate-900 shadow-sm"
                   : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
               }`}
             >
@@ -148,7 +148,7 @@ export function B2BOrderMatrixModal({
                 onClick={() => setSelectedCat(c.id)}
                 className={`px-3 py-1 rounded-lg font-bold border whitespace-nowrap transition-all ${
                   selectedCat === c.id
-                    ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
+                    ? "bg-slate-900 text-white border-slate-900 shadow-sm"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                 }`}
               >
@@ -173,7 +173,7 @@ export function B2BOrderMatrixModal({
                 <th className="py-2.5 px-3 text-right">P. Caja x Lote</th>
                 <th className="py-2.5 px-3 text-right">3+ Cajas (-5%)</th>
                 <th className="py-2.5 px-3 text-center">Stock Disp.</th>
-                <th className="py-2.5 px-3 text-center bg-amber-50/60 text-amber-900">Cant. Cajas</th>
+                <th className="py-2.5 px-3 text-center bg-zinc-200/70 text-zinc-900">Cant. Cajas</th>
                 <th className="py-2.5 px-3 text-center bg-slate-50">Cant. Unid.</th>
                 <th className="py-2.5 px-3 text-right">Subtotal</th>
               </tr>
@@ -210,14 +210,14 @@ export function B2BOrderMatrixModal({
                     </td>
 
                     {/* Case Input */}
-                    <td className="py-2.5 px-3 text-center bg-amber-50/40">
+                    <td className="py-2.5 px-3 text-center bg-zinc-50">
                       <input
                         type="number"
                         min="0"
                         value={q.cases || ""}
                         placeholder="0"
                         onChange={(e) => handleCaseChange(p.id, parseInt(e.target.value) || 0)}
-                        className="w-16 text-center bg-white border border-amber-300 rounded-md py-1 text-xs font-black font-mono text-slate-900 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                        className="w-16 text-center bg-white border border-zinc-300 rounded-md py-1 text-xs font-black font-mono text-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900"
                       />
                     </td>
 
@@ -254,9 +254,9 @@ export function B2BOrderMatrixModal({
               <span className="text-[10px] text-slate-400 uppercase font-semibold block">Total Unidades:</span>
               <span className="text-base font-bold text-slate-800 font-mono">{totalUnitsCount} unid.</span>
             </div>
-            <div className="pl-4 border-l border-slate-200">
-              <span className="text-[10px] text-slate-400 uppercase font-semibold block">Monto Total Mayorista:</span>
-              <span className="text-xl font-black text-amber-700 font-mono">{formatCurrency(bulkTotalAmount)}</span>
+            <div className="pl-4 border-l border-zinc-200">
+              <span className="text-[10px] text-zinc-400 uppercase font-semibold block">Monto Total Mayorista:</span>
+              <span className="text-xl font-black text-emerald-700 font-mono">{formatCurrency(bulkTotalAmount)}</span>
             </div>
           </div>
 
@@ -264,7 +264,7 @@ export function B2BOrderMatrixModal({
             <button
               type="button"
               onClick={onClose}
-              className="py-2 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200 transition-colors"
+              className="py-2 px-4 rounded-xl bg-white hover:bg-zinc-100 text-zinc-700 font-bold text-xs border border-zinc-200 transition-colors"
             >
               Cancelar
             </button>
@@ -272,7 +272,7 @@ export function B2BOrderMatrixModal({
               type="button"
               disabled={bulkItemsToAdd.length === 0}
               onClick={handleApplyBulk}
-              className="py-2.5 px-5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center gap-2 shadow-xs transition-all"
+              className="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-xs sm:text-sm flex items-center gap-2 shadow-sm transition-all"
             >
               <ShoppingCart className="w-4 h-4 font-bold" />
               <span>Añadir {bulkItemsToAdd.length} productos al Pedido B2B</span>

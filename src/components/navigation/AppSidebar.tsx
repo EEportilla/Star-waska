@@ -121,7 +121,7 @@ export function AppSidebar({
           href: "/admin",
           icon: LayoutDashboard,
           badge: null,
-          color: "text-amber-500",
+          color: "text-zinc-500",
           allowedRoles: ["admin"],
         },
         {
@@ -129,8 +129,8 @@ export function AppSidebar({
           href: "/pos",
           icon: Store,
           badge: "Caja",
-          badgeColor: "bg-emerald-100 text-emerald-800 border-emerald-200",
-          color: "text-emerald-500",
+          badgeColor: "bg-emerald-50 text-emerald-700 border-emerald-200",
+          color: "text-emerald-600",
           allowedRoles: ["admin", "cashier"],
         },
         {
@@ -138,8 +138,8 @@ export function AppSidebar({
           href: "/inventario",
           icon: Boxes,
           badge: criticalStockCount > 0 ? `${criticalStockCount} alertas` : null,
-          badgeColor: "bg-rose-100 text-rose-800 border-rose-200",
-          color: "text-blue-500",
+          badgeColor: "bg-rose-50 text-rose-700 border-rose-200",
+          color: "text-zinc-500",
           allowedRoles: ["admin"],
         },
         {
@@ -147,8 +147,8 @@ export function AppSidebar({
           href: "/delivery",
           icon: Truck,
           badge: activeDeliveriesCount > 0 ? `${activeDeliveriesCount} en ruta` : null,
-          badgeColor: "bg-purple-100 text-purple-800 border-purple-200",
-          color: "text-purple-500",
+          badgeColor: "bg-zinc-100 text-zinc-700 border-zinc-200",
+          color: "text-zinc-500",
           allowedRoles: ["admin", "driver"],
         },
         {
@@ -156,7 +156,7 @@ export function AppSidebar({
           href: "/reportes",
           icon: BarChart3,
           badge: null,
-          color: "text-indigo-500",
+          color: "text-zinc-500",
           allowedRoles: ["admin"],
         },
         {
@@ -164,7 +164,7 @@ export function AppSidebar({
           href: "/usuarios",
           icon: Users,
           badge: null,
-          color: "text-slate-600",
+          color: "text-zinc-500",
           allowedRoles: ["admin"],
         },
         {
@@ -172,7 +172,7 @@ export function AppSidebar({
           href: "/configuracion",
           icon: Settings,
           badge: null,
-          color: "text-amber-600",
+          color: "text-zinc-500",
           allowedRoles: ["admin"],
         },
       ],
@@ -185,8 +185,8 @@ export function AppSidebar({
           href: "/tienda",
           icon: ShoppingBag,
           badge: "Público",
-          badgeColor: "bg-slate-100 text-slate-700 border-slate-200",
-          color: "text-amber-600",
+          badgeColor: "bg-zinc-100 text-zinc-700 border-zinc-200",
+          color: "text-zinc-500",
           allowedRoles: ["admin", "cashier", "driver", "customer"],
         },
       ],
@@ -227,15 +227,15 @@ export function AppSidebar({
             onClick={() => onCloseMobile && onCloseMobile()}
             className="flex items-center gap-3 overflow-hidden group"
           >
-            <div className="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center font-black shadow-sm flex-shrink-0 group-hover:bg-amber-700 transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center font-black shadow-sm flex-shrink-0 group-hover:bg-primary-hover transition-colors">
               <Flame className="w-5 h-5 text-white" />
             </div>
 
             <div className={`flex flex-col truncate ${isCollapsed ? "lg:hidden" : ""}`}>
-              <span className="text-base font-black text-slate-900 tracking-tight leading-tight flex items-center gap-1.5">
-                StarWaska <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold border border-amber-200">B2B</span>
+              <span className="text-base font-black text-zinc-900 tracking-tight leading-tight flex items-center gap-1.5">
+                StarWaska <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-200/80 text-zinc-800 font-bold border border-zinc-300">B2B</span>
               </span>
-              <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+              <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
                 Suite Gerencial
               </span>
             </div>
@@ -295,13 +295,13 @@ export function AppSidebar({
                       title={isCollapsed ? item.label : undefined}
                       className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all border ${
                         isActive
-                          ? "bg-amber-50 text-amber-950 font-extrabold border-amber-200 shadow-sm"
-                          : "border-transparent text-slate-700 hover:text-slate-900 hover:bg-slate-100"
+                          ? "bg-primary-soft text-primary font-extrabold border-sky-200/80 shadow-sm"
+                          : "border-transparent text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80"
                       }`}
                     >
                       <Icon
                         className={`w-5 h-5 flex-shrink-0 transition-transform group-hover:scale-105 ${
-                          isActive ? "text-amber-600" : item.color
+                          isActive ? "text-primary" : item.color
                         }`}
                       />
 
@@ -315,7 +315,7 @@ export function AppSidebar({
                           <span
                             className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold border ml-2 ${
                               isActive
-                                ? "bg-white text-amber-900 border-amber-300"
+                                ? "bg-white text-zinc-800 border-zinc-300"
                                 : item.badgeColor
                             }`}
                           >
@@ -344,7 +344,7 @@ export function AppSidebar({
           <div className={`${isCollapsed ? "lg:hidden" : ""}`}>
             <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-200 shadow-sm">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-800 font-bold flex-shrink-0 text-xs uppercase">
+                <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center font-bold flex-shrink-0 text-xs uppercase">
                   {currentUser.initials}
                 </div>
                 <div className="min-w-0">
@@ -373,7 +373,7 @@ export function AppSidebar({
           {isCollapsed && (
             <div className="hidden lg:flex flex-col items-center gap-2">
               <div
-                className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-800 font-black text-xs uppercase"
+                className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center font-black text-xs uppercase"
                 title={`${currentUser.name} (${currentUser.roleLabel})`}
               >
                 {currentUser.initials}

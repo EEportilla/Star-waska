@@ -283,7 +283,7 @@ export default function MisPedidosPage() {
               href="/tienda"
               className="flex items-center gap-2 text-slate-900 hover:opacity-90"
             >
-              <div className="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center shadow-sm">
+              <div className="w-9 h-9 rounded-lg bg-primary text-emerald-400 flex items-center justify-center shadow-sm">
                 <Flame className="w-5 h-5" />
               </div>
               <div>
@@ -311,7 +311,7 @@ export default function MisPedidosPage() {
             </button>
             <Link
               href="/tienda"
-              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-sm transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Volver al Catálogo</span>
@@ -414,7 +414,7 @@ export default function MisPedidosPage() {
                 onClick={() => setFilter(tab.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                   filter === tab.id
-                    ? "bg-amber-600 text-white shadow-sm"
+                    ? "bg-primary text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -456,7 +456,7 @@ export default function MisPedidosPage() {
             </p>
             <Link
               href="/tienda"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black shadow-sm transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-black shadow-sm transition-colors"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>Ir a la Tienda</span>
@@ -671,7 +671,7 @@ export default function MisPedidosPage() {
                     <div key={step.key} className="text-center space-y-1">
                       <div
                         className={`h-2 rounded-full transition-colors ${
-                          isDone ? "bg-amber-600" : "bg-slate-200"
+                          isDone ? "bg-emerald-600" : "bg-zinc-200"
                         }`}
                       />
                       <span
@@ -845,7 +845,7 @@ export default function MisPedidosPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-sm"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <Printer className="w-4 h-4" />
                 <span>Imprimir / Guardar PDF</span>

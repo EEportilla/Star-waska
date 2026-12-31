@@ -81,6 +81,7 @@ export async function processSupabaseSale(params: ProcessSaleParams): Promise<Sa
     product_id: item.product.id,
     quantity: item.quantity,
     unit_price: item.product.price,
+    unit_type: item.unit_type === 'case' ? 'case' : 'unit',
   }));
 
   try {
@@ -154,5 +155,61 @@ export async function processSupabaseSale(params: ProcessSaleParams): Promise<Sa
     const message =
       err instanceof Error ? err.message : 'Error de conexión al procesar la venta POS.';
     return buildFailedSaleResult(params, message);
+  }
+}
+
+export interface CancelPosOrderResult {
+  success: boolean;
+  orderNumber?: string;
+  itemsRestored?: number;
+  unitsRestored?: number;
+  error?: string;
+}
+
+/**
+ * Anula una venta POS (solo admin) revirtiendo stock y registrando retorno en inventory_kardex de forma atómica.
+ */
+export async function cancelPosOrder(
+  orderId: string,
+  reason: string
+): Promise<CancelPosOrderResult> {
+  const cleanReason = reason.trim();
+  if (!orderId) {
+    return { success: false, error: 'Identificador de venta inválido.' };
+  }
+  if (cleanReason.length < 5) {
+    return {
+      success: false,
+      error: 'Ingresa un motivo de anulación de al menos 5 caracteres.',
+    };
+  }
+
+  const supabase = createClient();
+
+  try {
+    const { data, error } = await supabase.rpc('cancel_pos_order', {
+      p_order_id: orderId,
+      p_reason: cleanReason,
+    });
+
+    if (error || !data) {
+      return {
+        success: false,
+        error: error?.message || 'No se pudo anular la venta en este momento.',
+      };
+    }
+
+    const obj = data as Record<string, unknown>;
+    return {
+      success: true,
+      orderNumber: typeof obj.order_number === 'string' ? obj.order_number : undefined,
+      itemsRestored: Number(obj.items_restored) || 0,
+      unitsRestored: Number(obj.units_restored) || 0,
+    };
+  } catch {
+    return {
+      success: false,
+      error: 'Error de conexión al intentar anular la venta.',
+    };
   }
 }

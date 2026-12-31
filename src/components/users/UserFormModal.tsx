@@ -310,7 +310,7 @@ export function UserFormModal({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Ej. Carlos Mendoza (Caja 02)"
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
             />
           </div>
 
@@ -336,7 +336,7 @@ export function UserFormModal({
                   className={`w-full pl-9 pr-3 py-2 text-sm border rounded-xl focus:outline-none ${
                     isEdit
                       ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed font-mono text-xs"
-                      : "bg-white border-slate-300 text-slate-900 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                      : "bg-white border-slate-300 text-slate-900 focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                   }`}
                 />
               </div>
@@ -358,7 +358,7 @@ export function UserFormModal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="Ej. 987654321"
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </div>
@@ -382,7 +382,7 @@ export function UserFormModal({
                 className={`w-full pl-9 pr-3 py-2 text-sm border rounded-xl font-semibold focus:outline-none ${
                   isSelf
                     ? "bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed"
-                    : "bg-white border-slate-300 text-slate-900 focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                    : "bg-white border-slate-300 text-slate-900 focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 }`}
               >
                 {ROLE_OPTIONS.map((opt) => (
@@ -419,7 +419,7 @@ export function UserFormModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={isEdit ? "Mínimo 8 caracteres para restablecer" : "Mínimo 8 caracteres"}
-                className="w-full pl-9 pr-10 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                className="w-full pl-9 pr-10 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
               />
               <button
                 type="button"

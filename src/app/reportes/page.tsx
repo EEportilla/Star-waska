@@ -16,7 +16,8 @@ import { getProducts, getCategories } from "@/lib/services/catalog-service";
 import { getCurrentUserProfile } from "@/lib/services/auth-service";
 import { getActiveDeliveryOrders } from "@/lib/services/delivery-service";
 import { getCashShiftsHistory } from "@/lib/services/cash-shift-service";
-import { CashShiftRecord, Category, Order, Product } from "@/types";
+import { cancelPosOrder } from "@/lib/services/pos-service";
+import { CashShiftRecord, Category, Order, Product, UserRole } from "@/types";
 import { ReportsHeader } from "@/components/reports/ReportsHeader";
 import { CashRegisterShiftCard } from "@/components/reports/CashRegisterShiftCard";
 import { ProductRotationTable } from "@/components/reports/ProductRotationTable";
@@ -39,6 +40,8 @@ export default function ReportsPage() {
   const [deliveries, setDeliveries] = useState<Order[]>([]);
   const [cashShifts, setCashShifts] = useState<CashShiftRecord[]>([]);
   const [activeUserName, setActiveUserName] = useState<string | undefined>(undefined);
+  const [activeUserRole, setActiveUserRole] = useState<UserRole | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [isLoadingPeriod, setIsLoadingPeriod] = useState(true);
   const [notification, setNotification] = useState<string | null>(null);
 
@@ -78,6 +81,7 @@ export default function ReportsPage() {
         const resolvedName =
           userSession.profile?.full_name || userSession.user?.email?.split("@")[0];
         setActiveUserName(resolvedName);
+        setActiveUserRole(userSession.role);
       } catch (err) {
         console.warn("Error al cargar contexto inicial de reportes:", err);
       }
@@ -120,7 +124,7 @@ export default function ReportsPage() {
     return () => {
       requestIdRef.current++;
     };
-  }, [selectedPeriod, activeUserName]);
+  }, [selectedPeriod, activeUserName, reloadNonce]);
 
   const restockSuggestions = useMemo(
     () => buildRestockSuggestionsFromProducts(products, categories),
@@ -229,7 +233,25 @@ export default function ReportsPage() {
         {activeTab === "receipts" && (
           <ReceiptsHistoryTable
             receipts={receipts}
+            canCancelPos={activeUserRole === "admin"}
             onReprintReceipt={handleReprintReceipt}
+            onCancelPosOrder={async (receipt, reason) => {
+              const res = await cancelPosOrder(receipt.orderId, reason);
+              if (!res.success) {
+                return { success: false, error: res.error };
+              }
+              const [updatedProducts, updatedShifts] = await Promise.all([
+                getProducts({ includeCost: true, allowMockFallback: false }),
+                getCashShiftsHistory(30),
+              ]);
+              setProducts(updatedProducts);
+              setCashShifts(updatedShifts);
+              setReloadNonce((n) => n + 1);
+              triggerToast(
+                `Venta ${receipt.orderNumber} anulada. Se devolvieron ${res.unitsRestored ?? 0} unidad(es) al stock y Kardex.`
+              );
+              return { success: true };
+            }}
           />
         )}
       </div>

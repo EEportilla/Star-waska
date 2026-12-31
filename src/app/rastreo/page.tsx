@@ -205,7 +205,7 @@ export default function PublicTrackingPage() {
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/tienda" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-primary text-emerald-400 flex items-center justify-center shadow-sm flex-shrink-0">
               <Flame className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -261,7 +261,7 @@ export default function PublicTrackingPage() {
                   value={orderCode}
                   onChange={(e) => setOrderCode(e.target.value)}
                   placeholder="Ej. ORD-20261207-D00001 o SIM-DEL-003"
-                  className="w-full pl-9 pr-3 py-2.5 text-sm font-mono uppercase bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2.5 text-sm font-mono uppercase bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </div>
@@ -279,7 +279,7 @@ export default function PublicTrackingPage() {
                 value={phoneLast4}
                 onChange={(e) => setPhoneLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
                 placeholder="Ej. 7766"
-                className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                className="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
               />
             </div>
 
@@ -296,7 +296,7 @@ export default function PublicTrackingPage() {
                   </>
                 ) : (
                   <>
-                    <Search className="w-4 h-4 text-amber-400" />
+                    <Search className="w-4 h-4 text-emerald-400" />
                     <span>Rastrear Pedido</span>
                   </>
                 )}

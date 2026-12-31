@@ -46,6 +46,16 @@ export function ProductTable({
     return cat ? cat.name : "General";
   };
 
+  const formatStockBreakdown = (stock: number, unitsPerCase?: number | null): string | null => {
+    const qty = unitsPerCase ?? 1;
+    if (qty <= 1 || stock <= 0) return null;
+    const cases = Math.floor(stock / qty);
+    const rem = stock % qty;
+    if (cases === 0) return null;
+    if (rem === 0) return `${cases} ${cases === 1 ? "caja" : "cajas"}`;
+    return `${cases} ${cases === 1 ? "cj" : "cajas"} + ${rem} u.`;
+  };
+
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
       {/* Search & Category Filter Toolbar */}
@@ -58,14 +68,14 @@ export function ProductTable({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Buscar por nombre o código de barras..."
-              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+              className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-white border border-zinc-300 rounded-lg text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/15 focus:border-zinc-900"
             />
           </div>
           {onOpenBarcodeScanner && (
             <button
               type="button"
               onClick={onOpenBarcodeScanner}
-              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors flex-shrink-0"
               title="Escanear código de barras con cámara"
               aria-label="Escanear código de barras en inventario"
             >
@@ -80,7 +90,7 @@ export function ProductTable({
           <select
             value={selectedCategory || ""}
             onChange={(e) => onCategoryChange(e.target.value ? e.target.value : null)}
-            className="w-full sm:w-auto text-xs sm:text-sm bg-white border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            className="w-full sm:w-auto text-xs sm:text-sm bg-white border border-zinc-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-zinc-800 focus:outline-none focus:ring-2 focus:ring-zinc-900/15"
           >
             <option value="">Todas las Categorías</option>
             {categories.map((c) => (
@@ -138,25 +148,37 @@ export function ProductTable({
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-slate-500">
                       <span className="font-semibold text-slate-600">{getCategoryName(p.category_id)}</span>
                       {p.barcode && <span className="font-mono">{p.barcode}</span>}
+                      {p.case_barcode && (
+                        <span className="font-mono text-zinc-700 bg-zinc-100 border border-zinc-200 px-1.5 rounded">
+                          Caja: {p.case_barcode}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-zinc-50 border border-zinc-200 text-xs">
                   <div>
-                    <span className="text-[10px] text-slate-500 block">P. Venta</span>
-                    <span className="font-mono font-black text-slate-900">{formatCurrency(p.price)}</span>
+                    <span className="text-[10px] text-zinc-500 block">P. Venta</span>
+                    <span className="font-mono font-black text-zinc-900 block">
+                      {formatCurrency(p.price)}
+                    </span>
+                    {p.case_price && p.case_price > 0 && (
+                      <span className="text-[10px] font-mono font-bold text-zinc-700 block">
+                        Cj x{p.units_per_case || 12}: {formatCurrency(p.case_price)}
+                      </span>
+                    )}
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500 block">Costo</span>
-                    <span className="font-mono font-semibold text-slate-700">
+                    <span className="font-mono font-semibold text-slate-700 block">
                       {p.cost_price ? formatCurrency(p.cost_price) : "—"}
                     </span>
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500 block">Stock (Mín {p.min_stock_alert})</span>
                     <span
-                      className={`font-mono font-black ${
+                      className={`font-mono font-black block ${
                         isOutOfStock
                           ? "text-rose-700"
                           : isLowStock
@@ -166,6 +188,11 @@ export function ProductTable({
                     >
                       {p.current_stock} u.
                     </span>
+                    {formatStockBreakdown(p.current_stock, p.units_per_case) && (
+                      <span className="text-[10px] font-semibold text-slate-500 block">
+                        {formatStockBreakdown(p.current_stock, p.units_per_case)}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -181,7 +208,7 @@ export function ProductTable({
                   <button
                     type="button"
                     onClick={() => onViewKardex(p)}
-                    className="py-2.5 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold flex items-center justify-center gap-1"
+                    className="py-2.5 px-2 rounded-xl bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200 text-xs font-bold flex items-center justify-center gap-1"
                   >
                     <History className="w-3.5 h-3.5" />
                     <span>Kardex</span>
@@ -189,7 +216,7 @@ export function ProductTable({
                   <button
                     type="button"
                     onClick={() => onEditProduct(p)}
-                    className="py-2.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold flex items-center justify-center gap-1"
+                    className="py-2.5 px-2 rounded-xl bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200 text-xs font-bold flex items-center justify-center gap-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>Editar</span>
@@ -266,13 +293,25 @@ export function ProductTable({
                     </td>
 
                     {/* Barcode */}
-                    <td className="py-2.5 px-3 font-mono text-slate-600">
-                      {p.barcode || "—"}
+                    <td className="py-2.5 px-3 font-mono text-zinc-600">
+                      <span className="block">{p.barcode || "—"}</span>
+                      {p.case_barcode && (
+                        <span className="text-[10px] font-bold text-zinc-500 block mt-0.5">
+                          Cj: {p.case_barcode}
+                        </span>
+                      )}
                     </td>
 
-                    {/* Sale Price */}
-                    <td className="py-2.5 px-3 text-right font-black text-slate-900 font-mono text-xs sm:text-sm">
-                      {formatCurrency(p.price)}
+                    {/* Sale Price (Unit + Case) */}
+                    <td className="py-2.5 px-3 text-right font-mono">
+                      <span className="font-black text-zinc-900 text-xs sm:text-sm block">
+                        {formatCurrency(p.price)}
+                      </span>
+                      {p.case_price && p.case_price > 0 && (
+                        <span className="text-[10px] font-bold text-zinc-600 block mt-0.5">
+                          Caja x{p.units_per_case || 12}: {formatCurrency(p.case_price)}
+                        </span>
+                      )}
                     </td>
 
                     {/* Cost Price & Unit Margin */}
@@ -313,8 +352,13 @@ export function ProductTable({
                             : "bg-emerald-100 text-emerald-800"
                         }`}
                       >
-                        {p.current_stock}
+                        {p.current_stock} u.
                       </span>
+                      {formatStockBreakdown(p.current_stock, p.units_per_case) && (
+                        <span className="block text-[10px] font-semibold text-slate-500 mt-0.5">
+                          {formatStockBreakdown(p.current_stock, p.units_per_case)}
+                        </span>
+                      )}
                     </td>
 
                     {/* Min Stock Alert */}
@@ -357,7 +401,7 @@ export function ProductTable({
                         <button
                           type="button"
                           onClick={() => onViewKardex(p)}
-                          className="p-1.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 transition-colors border border-slate-200"
+                          className="p-1.5 rounded-md bg-white hover:bg-zinc-100 hover:text-zinc-900 text-zinc-600 transition-colors border border-zinc-200"
                           title="Ver Historial Kardex"
                         >
                           <History className="w-3.5 h-3.5" />
@@ -366,7 +410,7 @@ export function ProductTable({
                         <button
                           type="button"
                           onClick={() => onEditProduct(p)}
-                          className="p-1.5 rounded-md bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-600 transition-colors border border-slate-200"
+                          className="p-1.5 rounded-md bg-white hover:bg-zinc-100 hover:text-zinc-900 text-zinc-600 transition-colors border border-zinc-200"
                           title="Editar Datos del Producto"
                         >
                           <Edit3 className="w-3.5 h-3.5" />

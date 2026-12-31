@@ -29,7 +29,7 @@ export function PublicProductCard({
         )}
 
         {product.case_price && (
-          <span className="hidden sm:inline-flex absolute top-2 right-2 z-10 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-300">
+          <span className="hidden sm:inline-flex absolute top-2 right-2 z-10 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-primary text-white">
             Lote B2B
           </span>
         )}
@@ -45,7 +45,7 @@ export function PublicProductCard({
       {/* Content Info */}
       <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between">
         <div>
-          <h3 className="font-bold text-slate-900 text-sm line-clamp-2 leading-tight group-hover:text-amber-700 transition-colors">
+          <h3 className="font-bold text-zinc-900 text-sm line-clamp-2 leading-tight group-hover:text-zinc-700 transition-colors">
             {product.name}
           </h3>
           <p className="text-xs text-slate-500 line-clamp-1 mt-1">
@@ -96,7 +96,7 @@ export function PublicProductCard({
               type="button"
               disabled={isOutOfStock}
               onClick={() => onAddToCart(product, 'case')}
-              className="w-full py-2 sm:py-1.5 px-2 sm:px-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition-all shadow-sm active:scale-[0.98]"
+              className="w-full py-2 sm:py-1.5 px-2 sm:px-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition-all shadow-sm active:scale-[0.98]"
             >
               <Package className="w-3.5 h-3.5 flex-shrink-0" />
               <span className="truncate">+ Caja ({formatCurrency(product.case_price)})</span>

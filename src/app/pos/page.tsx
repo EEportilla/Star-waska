@@ -13,6 +13,12 @@ import {
 import type { BarcodeScanFeedback } from "@/components/ui/BarcodeScannerModal";
 import { CashShiftModal } from "@/components/pos/CashShiftModal";
 import { getActiveCashShift } from "@/lib/services/cash-shift-service";
+import {
+  calculateCartTotals,
+  getCartItemPhysicalUnits,
+  getProductUnitsInCart,
+  UNITS_PER_CASE,
+} from "@/lib/pricing";
 
 const BarcodeScannerModal = dynamic(
   () =>
@@ -32,7 +38,7 @@ import { ReceiptModal } from "@/components/pos/ReceiptModal";
 import { processSupabaseSale, SaleResult } from "@/lib/services/pos-service";
 import { getCurrentUserProfile } from "@/lib/services/auth-service";
 import { formatCurrency } from "@/lib/utils";
-import { AlertCircle, ShoppingCart } from "lucide-react";
+import { AlertCircle, ShoppingCart, Camera } from "lucide-react";
 
 export default function POSPage() {
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
@@ -94,6 +100,17 @@ export default function POSPage() {
     void refreshActiveShift();
   }, [refreshActiveShift]);
 
+  useEffect(() => {
+    if (!isMobileCartOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileCartOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isMobileCartOpen]);
+
   // Quick toast banner
   const triggerToast = (msg: string) => {
     setNotification(msg);
@@ -109,104 +126,141 @@ export default function POSPage() {
       const matchSearch = searchQuery.trim()
         ? product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           (product.barcode &&
-            product.barcode.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+            product.barcode.toLowerCase().includes(searchQuery.trim().toLowerCase())) ||
+          (product.case_barcode &&
+            product.case_barcode.toLowerCase().includes(searchQuery.trim().toLowerCase()))
         : true;
       return matchCategory && matchSearch;
     });
   }, [products, selectedCategoryId, searchQuery]);
 
-  // Add to cart with stock validation
-  const handleAddToCart = (product: Product) => {
-    if (product.current_stock <= 0) {
-      triggerToast(`⚠️ El producto ${product.name} está agotado.`);
-      return;
+  // Add to cart (unit or case) validating unified physical stock
+  const handleAddToCart = (product: Product, unitType: "unit" | "case" = "unit"): BarcodeScanFeedback => {
+    const isCase = unitType === "case";
+    const unitsPerStep = isCase
+      ? product.units_per_case && product.units_per_case >= 1
+        ? product.units_per_case
+        : UNITS_PER_CASE
+      : 1;
+
+    if (isCase && (!product.case_price || Number(product.case_price) <= 0)) {
+      const msg = `${product.name} no tiene precio por caja configurado.`;
+      triggerToast(`⚠️ ${msg}`);
+      return { status: "warning", message: msg };
     }
 
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        if (existing.quantity >= product.current_stock) {
-          triggerToast(`⚠️ No hay más stock disponible para ${product.name}.`);
-          return prev;
-        }
-        return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [...prev, { product, quantity: 1 }];
-    });
-  };
-
-  // Barcode scanner trigger (cámara móvil o lector físico)
-  const handleBarcodeScan = (barcode: string): BarcodeScanFeedback => {
-    const clean = barcode.trim();
-    const product = products.find(
-      (p) => p.barcode && p.barcode.trim().toLowerCase() === clean.toLowerCase()
-    );
-    if (!product) {
-      const msg = `No se encontró producto con código: ${clean}`;
-      triggerToast(`❌ ${msg}`);
-      return { status: "error", message: msg };
-    }
-    if (product.current_stock <= 0) {
-      const msg = `${product.name} está agotado.`;
+    if (product.current_stock < unitsPerStep) {
+      const msg = isCase
+        ? `Stock insuficiente para 1 caja (${unitsPerStep} u.) de ${product.name}. Disponible: ${product.current_stock} u.`
+        : `El producto ${product.name} está agotado.`;
       triggerToast(`⚠️ ${msg}`);
       return { status: "warning", message: msg };
     }
 
     const currentCart = cartItemsRef.current;
-    const existing = currentCart.find((item) => item.product.id === product.id);
-    if (existing && existing.quantity >= product.current_stock) {
-      const msg = `Stock máximo alcanzado para ${product.name} (${product.current_stock} unid.).`;
+    const totalUnitsAlready = getProductUnitsInCart(currentCart, product.id);
+    if (totalUnitsAlready + unitsPerStep > product.current_stock) {
+      const msg = `Stock máximo alcanzado para ${product.name} (${product.current_stock} u. disponibles).`;
       triggerToast(`⚠️ ${msg}`);
       return { status: "warning", message: msg };
     }
 
-    const nextCart = existing
+    const existing = currentCart.find(
+      (item) => item.product.id === product.id && (item.unit_type || "unit") === unitType
+    );
+    const nextCart: CartItem[] = existing
       ? currentCart.map((item) =>
-          item.product.id === product.id
+          item.product.id === product.id && (item.unit_type || "unit") === unitType
             ? { ...item, quantity: item.quantity + 1 }
             : item
         )
-      : [...currentCart, { product, quantity: 1 }];
+      : [...currentCart, { product, quantity: 1, unit_type: unitType }];
 
     cartItemsRef.current = nextCart;
     setCartItems(nextCart);
 
-    const msg = `${product.name} añadido a la orden.`;
+    const msg = isCase
+      ? `Caja x${unitsPerStep} de ${product.name} añadida.`
+      : `${product.name} añadido a la orden.`;
     triggerToast(`✅ ${msg}`);
     return { status: "success", message: msg };
   };
 
-  // Update quantity
-  const handleUpdateQuantity = (productId: string, delta: number) => {
-    setCartItems((prev) => {
-      return prev
-        .map((item) => {
-          if (item.product.id === productId) {
-            const newQty = item.quantity + delta;
-            if (newQty <= 0) return null;
-            if (newQty > item.product.current_stock) {
-              triggerToast(`⚠️ Stock máximo alcanzado (${item.product.current_stock}).`);
-              return item;
-            }
-            return { ...item, quantity: newQty };
-          }
-          return item;
-        })
-        .filter((item): item is CartItem => item !== null);
-    });
+  // Barcode scanner trigger (cámara móvil o lector físico — detecta unidad o caja automáticamente)
+  const handleBarcodeScan = (barcode: string): BarcodeScanFeedback => {
+    const clean = barcode.trim();
+    const lower = clean.toLowerCase();
+
+    // 1. Verificar si corresponde a un código de barras de CAJA cerrada
+    const caseMatch = products.find(
+      (p) => p.case_barcode && p.case_barcode.trim().toLowerCase() === lower
+    );
+    if (caseMatch) {
+      return handleAddToCart(caseMatch, "case");
+    }
+
+    // 2. Verificar si corresponde al código de barras de UNIDAD
+    const unitMatch = products.find(
+      (p) => p.barcode && p.barcode.trim().toLowerCase() === lower
+    );
+    if (unitMatch) {
+      return handleAddToCart(unitMatch, "unit");
+    }
+
+    const msg = `No se encontró producto ni caja con código: ${clean}`;
+    triggerToast(`❌ ${msg}`);
+    return { status: "error", message: msg };
+  };
+
+  // Update quantity (validating unified physical stock across unit + case)
+  const handleUpdateQuantity = (productId: string, unitType: "unit" | "case", delta: number) => {
+    const currentCart = cartItemsRef.current;
+    const target = currentCart.find(
+      (item) => item.product.id === productId && (item.unit_type || "unit") === unitType
+    );
+    if (!target) return;
+
+    if (delta > 0) {
+      const unitsPerStep =
+        unitType === "case"
+          ? target.product.units_per_case && target.product.units_per_case >= 1
+            ? target.product.units_per_case
+            : UNITS_PER_CASE
+          : 1;
+      const totalUnits = getProductUnitsInCart(currentCart, productId);
+      if (totalUnits + delta * unitsPerStep > target.product.current_stock) {
+        triggerToast(`⚠️ Stock máximo alcanzado (${target.product.current_stock} u.).`);
+        return;
+      }
+    }
+
+    const nextCart = currentCart
+      .map((item) => {
+        if (item.product.id === productId && (item.unit_type || "unit") === unitType) {
+          const newQty = item.quantity + delta;
+          if (newQty <= 0) return null;
+          return { ...item, quantity: newQty };
+        }
+        return item;
+      })
+      .filter((item): item is CartItem => item !== null);
+
+    cartItemsRef.current = nextCart;
+    setCartItems(nextCart);
   };
 
   // Remove single line item
-  const handleRemoveItem = (productId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.product.id !== productId));
+  const handleRemoveItem = (productId: string, unitType: "unit" | "case") => {
+    const nextCart = cartItemsRef.current.filter(
+      (item) => !(item.product.id === productId && (item.unit_type || "unit") === unitType)
+    );
+    cartItemsRef.current = nextCart;
+    setCartItems(nextCart);
   };
 
   // Clear cart
   const handleClearCart = () => {
+    cartItemsRef.current = [];
     setCartItems([]);
   };
 
@@ -240,14 +294,22 @@ export default function POSPage() {
         return;
       }
 
-      // Deduct stock in real-time only after confirmed DB transaction
+      // Deduct physical units (unit + case) in real-time only after confirmed DB transaction
+      const soldUnitsByProduct = new Map<string, number>();
+      for (const ci of cartItems) {
+        soldUnitsByProduct.set(
+          ci.product.id,
+          (soldUnitsByProduct.get(ci.product.id) || 0) + getCartItemPhysicalUnits(ci)
+        );
+      }
+
       setProducts((prevProducts) =>
         prevProducts.map((p) => {
-          const soldItem = cartItems.find((ci) => ci.product.id === p.id);
-          if (soldItem) {
+          const deducted = soldUnitsByProduct.get(p.id);
+          if (deducted) {
             return {
               ...p,
-              current_stock: Math.max(0, p.current_stock - soldItem.quantity),
+              current_stock: Math.max(0, p.current_stock - deducted),
             };
           }
           return p;
@@ -267,13 +329,14 @@ export default function POSPage() {
   // Reset for new sale
   const handleCloseAndReset = () => {
     setLastSaleResult(null);
+    cartItemsRef.current = [];
     setCartItems([]);
     setCustomerName("");
     setCustomerDoc("");
     setSearchQuery("");
   };
 
-  const totalCartAmount = cartItems.reduce((acc, ci) => acc + ci.product.price * ci.quantity, 0);
+  const { total: totalCartAmount } = calculateCartTotals(cartItems, 0);
 
   const totalItemsCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
@@ -321,7 +384,7 @@ export default function POSPage() {
           <button
             type="button"
             onClick={() => setShiftModalMode("open")}
-            className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-black text-xs shadow-sm transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white font-black text-xs shadow-sm transition-colors"
           >
             Abrir Turno de Caja
           </button>
@@ -334,7 +397,7 @@ export default function POSPage() {
           role="alert"
           className="fixed top-14 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xl flex items-center gap-2 max-w-[92vw]"
         >
-          <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+          <AlertCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
           <span className="truncate">{notification}</span>
         </div>
       )}
@@ -377,24 +440,37 @@ export default function POSPage() {
         </div>
       </div>
 
-      {/* Mobile Fixed Bottom Bar (POS Quick Checkout) */}
-      <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white border-t border-slate-200 px-3.5 py-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[11px] font-bold text-slate-500">
+      {/* Mobile Fixed Bottom Bar (POS Quick Checkout + 1-Hand Camera) */}
+      <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white border-t border-slate-200 px-3 py-2.5 shadow-[0_-4px_16px_rgba(15,23,42,0.08)] flex items-center justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-bold text-slate-500 truncate">
             {totalItemsCount} {totalItemsCount === 1 ? "artículo" : "artículos"} en orden
           </p>
           <p className="text-lg font-black text-slate-900 font-mono leading-tight">
             {formatCurrency(totalCartAmount)}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsMobileCartOpen(true)}
-          className="px-4 py-2.5 min-h-[44px] rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs sm:text-sm flex items-center gap-2 shadow-sm active:scale-[0.98] transition-all flex-shrink-0"
-        >
-          <ShoppingCart className="w-4 h-4" />
-          <span>{cartItems.length > 0 ? "Ver Orden / Cobrar" : "Ver Orden"}</span>
-        </button>
+
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsCameraScannerOpen(true)}
+            aria-label="Abrir cámara escáner"
+            title="Escanear código de barras"
+            className="w-11 h-11 rounded-xl bg-primary hover:bg-primary-hover text-emerald-400 flex items-center justify-center shadow-sm active:scale-[0.97] transition-all"
+          >
+            <Camera className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsMobileCartOpen(true)}
+            className="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm flex items-center gap-2 shadow-sm active:scale-[0.98] transition-all"
+          >
+            <ShoppingCart className="w-4 h-4" />
+            <span>{cartItems.length > 0 ? "Ver Orden / Cobrar" : "Ver Orden"}</span>
+          </button>
+        </div>
       </div>
 
       {/* Mobile Slide-Over Cart Drawer */}
@@ -403,15 +479,17 @@ export default function POSPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Orden de Mostrador"
-          className="fixed inset-0 z-50 lg:hidden flex justify-end bg-slate-900/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 lg:hidden flex justify-end"
         >
-          <button
-            type="button"
-            aria-label="Cerrar orden"
+          {/* Backdrop clicable real */}
+          <div
             onClick={() => setIsMobileCartOpen(false)}
-            className="flex-1 h-full"
+            aria-hidden="true"
+            className="absolute inset-0 bg-slate-900/55 backdrop-blur-sm"
           />
-          <div className="w-full max-w-md h-full bg-white shadow-2xl">
+
+          {/* Panel deslizable con ancho 92vw para dejar borde clicable y cabecera fija */}
+          <div className="relative z-10 w-[92vw] max-w-md h-[100dvh] bg-white shadow-2xl flex flex-col overflow-hidden">
             <CartPanel
               items={cartItems}
               customerName={customerName}

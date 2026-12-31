@@ -1,23 +1,27 @@
 import { createClient } from '@/lib/supabase/client';
 import { Product, Category } from '@/types';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES } from '@/lib/data/mock-data';
-import { computeProductPricing } from '@/lib/pricing';
+import { attachProductPricing } from '@/lib/pricing';
 
 const CATEGORY_COLUMNS =
   'id, name, slug, icon, display_order, is_active, created_at';
 const PUBLIC_PRODUCT_COLUMNS =
-  'id, category_id, name, barcode, description, price, current_stock, min_stock_alert, image_url, is_active, created_at, updated_at';
+  'id, category_id, name, barcode, case_barcode, description, price, units_per_case, case_price, tier_price_3_plus, current_stock, min_stock_alert, image_url, is_active, created_at, updated_at';
 const ADMIN_PRODUCT_COLUMNS =
-  'id, category_id, name, barcode, description, price, cost_price, current_stock, min_stock_alert, image_url, is_active, created_at, updated_at';
+  'id, category_id, name, barcode, case_barcode, description, price, cost_price, units_per_case, case_price, tier_price_3_plus, current_stock, min_stock_alert, image_url, is_active, created_at, updated_at';
 
 interface RawProductRow {
   id: string;
   category_id?: string | null;
   name: string;
   barcode?: string | null;
+  case_barcode?: string | null;
   description?: string | null;
   price: number | string;
   cost_price?: number | string | null;
+  units_per_case?: number | string | null;
+  case_price?: number | string | null;
+  tier_price_3_plus?: number | string | null;
   current_stock: number;
   min_stock_alert: number;
   image_url?: string | null;
@@ -117,15 +121,27 @@ export async function getProducts(options: GetProductsOptions = {}): Promise<Pro
     return rows.map((p) => {
       const unitPrice = Number(p.price);
       const rawCost = p.cost_price;
-      const pricing = computeProductPricing(unitPrice);
-      return {
+      const rawCasePrice = p.case_price;
+      const rawTier3 = p.tier_price_3_plus;
+      const rawUnitsPerCase = p.units_per_case;
+      return attachProductPricing({
         ...p,
         price: unitPrice,
         cost_price: rawCost !== null && rawCost !== undefined ? Number(rawCost) : undefined,
-        case_price: pricing.case_price,
-        tier_price_3_plus: pricing.tier_price_3_plus,
-        units_per_case: pricing.units_per_case,
-      } as Product;
+        units_per_case:
+          rawUnitsPerCase !== null && rawUnitsPerCase !== undefined
+            ? Math.max(1, Math.floor(Number(rawUnitsPerCase)))
+            : 12,
+        case_price:
+          rawCasePrice !== null && rawCasePrice !== undefined && Number(rawCasePrice) > 0
+            ? Number(rawCasePrice)
+            : null,
+        tier_price_3_plus:
+          rawTier3 !== null && rawTier3 !== undefined && Number(rawTier3) > 0
+            ? Number(rawTier3)
+            : null,
+        case_barcode: p.case_barcode ?? null,
+      } as Product);
     });
   } catch (err) {
     console.warn('Error al consultar productos en Supabase:', err);

@@ -100,17 +100,17 @@ export function ShopHeader({
         {/* Brand */}
         <div className="flex items-center gap-2 min-w-0">
           <Link href="/tienda" className="flex items-center gap-2 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-amber-600 text-white flex items-center justify-center shadow-sm flex-shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-primary text-emerald-400 flex items-center justify-center shadow-sm flex-shrink-0">
               <Flame className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-slate-900 text-sm sm:text-base tracking-tight truncate">{storeName}</span>
-                <span className="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 flex-shrink-0">
+                <span className="font-black text-zinc-900 text-sm sm:text-base tracking-tight truncate">{storeName}</span>
+                <span className="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200 flex-shrink-0">
                   B2B Mayorista & Tienda
                 </span>
               </div>
-              <span className="hidden sm:block text-[11px] text-slate-500 -mt-0.5 font-medium truncate">
+              <span className="hidden sm:block text-[11px] text-zinc-500 -mt-0.5 font-medium truncate">
                 {storeTagline}
               </span>
             </div>
@@ -126,7 +126,7 @@ export function ShopHeader({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Buscar por marca, SKU o descripción..."
-              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-white border border-zinc-300 rounded-lg text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/15 focus:border-zinc-900"
             />
           </div>
         </div>
@@ -135,11 +135,11 @@ export function ShopHeader({
         <div className="flex items-center gap-2">
           <Link
             href="/rastreo"
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-xs font-bold text-zinc-700 bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 transition-colors"
             title="Rastrear estado de tu pedido en vivo"
             aria-label="Rastrear Pedido"
           >
-            <Truck className="w-4 h-4 text-purple-600" />
+            <Truck className="w-4 h-4 text-zinc-600" />
             <span className="hidden sm:inline">Rastrear Pedido</span>
           </Link>
 
@@ -147,9 +147,9 @@ export function ShopHeader({
             <button
               type="button"
               onClick={onOpenMatrix}
-              className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 transition-colors"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-zinc-800 bg-white hover:bg-zinc-100 border border-zinc-300 transition-colors"
             >
-              <TableProperties className="w-4 h-4 text-amber-700" />
+              <TableProperties className="w-4 h-4 text-zinc-600" />
               <span>Matriz B2B</span>
             </button>
           )}
@@ -160,19 +160,19 @@ export function ShopHeader({
               {/* Desktop quick links */}
               <Link
                 href="/mis-pedidos"
-                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold text-xs sm:text-sm transition-colors"
+                className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-200 font-bold text-xs sm:text-sm transition-colors"
                 title="Ver mis pedidos, seguimiento en vivo y comprobantes"
               >
-                <Package className="w-4 h-4 text-amber-700" />
+                <Package className="w-4 h-4 text-zinc-600" />
                 <span>Mis Pedidos</span>
               </Link>
 
               {currentUser.role === "admin" && (
                 <Link
                   href="/admin"
-                  className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
+                  className="hidden md:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs sm:text-sm shadow-sm transition-all"
                 >
-                  <ShieldCheck className="w-4 h-4 text-amber-400" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
                   <span>Panel Admin</span>
                 </Link>
               )}
@@ -222,9 +222,9 @@ export function ShopHeader({
                 onClick={() => setIsMobileAccountOpen((prev) => !prev)}
                 aria-label="Menú de cuenta"
                 aria-expanded={isMobileAccountOpen}
-                className="md:hidden flex items-center gap-1.5 px-2.5 py-2 min-h-[38px] rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs font-bold"
+                className="md:hidden flex items-center gap-1.5 px-2.5 py-2 min-h-[38px] rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-800 text-xs font-bold"
               >
-                <User className="w-4 h-4 text-amber-700" />
+                <User className="w-4 h-4 text-zinc-700" />
                 <span className="max-w-[70px] truncate">
                   {currentUser.profile?.full_name?.split(" ")[0] || "Cuenta"}
                 </span>
@@ -236,30 +236,30 @@ export function ShopHeader({
                     className="fixed inset-0 z-40 md:hidden"
                     onClick={() => setIsMobileAccountOpen(false)}
                   />
-                  <div className="absolute right-0 top-12 z-50 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 space-y-1 md:hidden">
-                    <div className="px-3 py-2 border-b border-slate-100">
-                      <p className="text-xs font-black text-slate-900 truncate">
+                  <div className="absolute right-0 top-12 z-50 w-56 bg-white border border-zinc-200 rounded-2xl shadow-xl p-2 space-y-1 md:hidden">
+                    <div className="px-3 py-2 border-b border-zinc-100">
+                      <p className="text-xs font-black text-zinc-900 truncate">
                         {currentUser.profile?.full_name || currentUser.user.email}
                       </p>
-                      <p className="text-[10px] font-semibold text-slate-500">
+                      <p className="text-[10px] font-semibold text-zinc-500">
                         {currentUser.role ? ROLE_LABELS[currentUser.role] : "Usuario"}
                       </p>
                     </div>
                     <Link
                       href="/mis-pedidos"
                       onClick={() => setIsMobileAccountOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100"
+                      className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-zinc-900 bg-zinc-100 hover:bg-zinc-200"
                     >
-                      <Package className="w-4 h-4 text-amber-700" />
+                      <Package className="w-4 h-4 text-zinc-700" />
                       <span>Mis Pedidos</span>
                     </Link>
                     {currentUser.role === "admin" && (
                       <Link
                         href="/admin"
                         onClick={() => setIsMobileAccountOpen(false)}
-                        className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-800 hover:bg-slate-100"
+                        className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-zinc-800 hover:bg-zinc-100"
                       >
-                        <ShieldCheck className="w-4 h-4 text-amber-600" />
+                        <ShieldCheck className="w-4 h-4 text-emerald-600" />
                         <span>Panel Admin</span>
                       </Link>
                     )}
@@ -303,7 +303,7 @@ export function ShopHeader({
               type="button"
               onClick={onOpenAuth}
               aria-label="Iniciar Sesión"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-95"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[38px] rounded-xl bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 font-bold text-xs sm:text-sm shadow-sm transition-all active:scale-95"
             >
               <User className="w-4 h-4" />
               <span className="hidden sm:inline">Iniciar Sesión</span>
@@ -315,12 +315,12 @@ export function ShopHeader({
             type="button"
             onClick={onOpenCart}
             aria-label="Abrir carrito"
-            className="relative px-3 sm:px-4 py-2 min-h-[38px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition-all shadow-sm active:scale-[0.98]"
+            className="relative px-3 sm:px-4 py-2 min-h-[38px] rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 transition-all shadow-sm active:scale-[0.98]"
           >
-            <ShoppingCart className="w-4 h-4 text-amber-400" />
+            <ShoppingCart className="w-4 h-4 text-emerald-400" />
             <span className="hidden sm:inline">Carrito</span>
             {cartCount > 0 && (
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-black text-xs">
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-600 text-white font-black text-xs">
                 {cartCount}
               </span>
             )}
@@ -337,7 +337,7 @@ export function ShopHeader({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar por marca o SKU..."
-            className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+            className="w-full pl-9 pr-4 py-2 text-xs bg-white border border-zinc-300 rounded-lg text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/15 focus:border-zinc-900"
           />
         </div>
       </div>

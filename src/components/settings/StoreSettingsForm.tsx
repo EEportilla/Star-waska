@@ -164,7 +164,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                 maxLength={80}
                 value={businessName}
                 onChange={(e) => setBusinessName(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
               />
             </div>
 
@@ -182,7 +182,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                   value={ruc}
                   onChange={(e) => setRuc(e.target.value.replace(/\D/g, ""))}
                   placeholder="20608945123"
-                  className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </div>
@@ -198,7 +198,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
               maxLength={120}
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
-              className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
             />
           </div>
 
@@ -212,7 +212,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
               maxLength={120}
               value={businessTagline}
               onChange={(e) => setBusinessTagline(e.target.value)}
-              className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
             />
           </div>
 
@@ -229,7 +229,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                   maxLength={25}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </div>
@@ -248,7 +248,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ""))}
                   placeholder="51964123456"
-                  className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </div>
@@ -266,7 +266,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                 maxLength={140}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
               />
             </div>
 
@@ -280,7 +280,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                 maxLength={80}
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
               />
             </div>
           </div>
@@ -298,7 +298,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                   maxLength={100}
                   value={openingHours}
                   onChange={(e) => setOpeningHours(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </div>
@@ -316,7 +316,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                   step="0.01"
                   value={freeDeliveryMin}
                   onChange={(e) => setFreeDeliveryMin(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
                 />
               </div>
             </div>
@@ -387,7 +387,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                     const parsed = parseFloat(e.target.value);
                     if (Number.isFinite(parsed)) setStoreLat(parsed);
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                  className="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20"
                 />
               </div>
               <div>
@@ -405,7 +405,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                     const parsed = parseFloat(e.target.value);
                     if (Number.isFinite(parsed)) setStoreLng(parsed);
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                  className="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-zinc-900/20"
                 />
               </div>
             </div>
@@ -424,7 +424,7 @@ export function StoreSettingsForm({ initialSettings, onSaved }: StoreSettingsFor
                 </>
               ) : (
                 <>
-                  <Save className="w-4 h-4 text-amber-400" />
+                  <Save className="w-4 h-4 text-emerald-400" />
                   <span>Guardar Datos y Ubicación</span>
                 </>
               )}

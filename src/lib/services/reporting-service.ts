@@ -93,6 +93,8 @@ export interface RestockSuggestionItem {
 
 export interface HistoricalReceipt {
   id: string;
+  orderId: string;
+  orderStatus: "delivered" | "cancelled";
   receiptNumber: string;
   orderNumber: string;
   receiptType: "ticket" | "boleta" | "factura";
@@ -273,7 +275,7 @@ export async function getHistoricalReceiptsFromDb(
     const query = supabase
       .from("receipts")
       .select(RECEIPTS_SELECT)
-      .eq("order.status", "delivered")
+      .in("order.status", ["delivered", "cancelled"])
       .gte("issued_at", range.startIso)
       .lt("issued_at", range.endExclusiveIso)
       .order("issued_at", { ascending: false })
@@ -297,6 +299,9 @@ export async function getHistoricalReceiptsFromDb(
       const paymentObj = unwrapSingle(
         orderObj?.payment as Record<string, unknown> | Record<string, unknown>[] | null
       );
+      if (orderObj?.status === "cancelled") {
+        return !paymentObj || paymentObj.status === "refunded" || paymentObj.status === "completed";
+      }
       return !paymentObj || paymentObj.status === "completed";
     });
 
@@ -320,6 +325,8 @@ export async function getHistoricalReceiptsFromDb(
 
       return {
         id: String(row.id),
+        orderId: String(orderObj?.id || ""),
+        orderStatus: orderObj?.status === "cancelled" ? "cancelled" : "delivered",
         receiptNumber: String(row.receipt_number),
         orderNumber: String(snapshot.order_number || orderObj?.order_number || "ORD-N/A"),
         receiptType: (row.receipt_type as "ticket" | "boleta" | "factura") || "ticket",

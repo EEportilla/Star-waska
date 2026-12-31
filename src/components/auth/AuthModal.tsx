@@ -394,8 +394,8 @@ export function AuthModal({
         {/* Modal Header - B2B Light UI */}
         <div className="bg-slate-50 text-slate-900 p-5 flex items-center justify-between border-b border-slate-200">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-600 flex items-center justify-center shadow-sm flex-shrink-0">
-              <Flame className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shadow-sm flex-shrink-0">
+              <Flame className="w-5 h-5 text-emerald-400" />
             </div>
             <div>
               <h3
@@ -486,7 +486,7 @@ export function AuthModal({
                       setShowUnconfirmedAction(false);
                     }}
                     placeholder="correo@empresa.pe"
-                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 font-medium text-slate-900"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 font-medium text-slate-900"
                   />
                 </div>
               </div>
@@ -511,7 +511,7 @@ export function AuthModal({
                       setErrorMessage(null);
                     }}
                     placeholder="••••••••"
-                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 font-medium text-slate-900"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 font-medium text-slate-900"
                   />
                 </div>
               </div>
@@ -551,7 +551,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-sm shadow-sm transition-all flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-black text-sm shadow-sm transition-all flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
@@ -568,7 +568,7 @@ export function AuthModal({
                 <button
                   type="button"
                   onClick={() => switchTab("register")}
-                  className="font-bold text-amber-700 hover:text-amber-800 underline underline-offset-2"
+                  className="font-bold text-zinc-900 hover:text-zinc-700 underline underline-offset-2"
                 >
                   Solicita tu cuenta B2B
                 </button>
@@ -579,7 +579,7 @@ export function AuthModal({
           {/* VISTA 2: REGISTRO B2B */}
           {view === "register" && (
             <form onSubmit={handleRegisterSubmit} className="space-y-4">
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium leading-relaxed">
+              <div className="p-3 rounded-xl bg-zinc-50 border border-zinc-200 text-zinc-700 text-xs font-medium leading-relaxed">
                 Te enviaremos un <strong>código de 6 dígitos</strong> a tu correo para validar tu identidad. Luego nuestro equipo comercial habilitará tu cuenta para realizar pedidos y emitir comprobantes.
               </div>
 
@@ -605,7 +605,7 @@ export function AuthModal({
                         setErrorMessage(null);
                       }}
                       placeholder="compras@tunegocio.pe"
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                     />
                   </div>
                 </div>
@@ -631,7 +631,7 @@ export function AuthModal({
                         setErrorMessage(null);
                       }}
                       placeholder="••••••••"
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                     />
                   </div>
                 </div>
@@ -657,7 +657,7 @@ export function AuthModal({
                         setErrorMessage(null);
                       }}
                       placeholder="••••••••"
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                     />
                   </div>
                 </div>
@@ -681,7 +681,7 @@ export function AuthModal({
                       value={regFullName}
                       onChange={(e) => setRegFullName(e.target.value)}
                       placeholder="Ej. María Mendoza"
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                     />
                   </div>
                 </div>
@@ -702,7 +702,7 @@ export function AuthModal({
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
                       placeholder="987 654 321"
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                     />
                   </div>
                 </div>
@@ -725,7 +725,7 @@ export function AuthModal({
                       setRegDocNumber("");
                       setErrorMessage(null);
                     }}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900 font-semibold"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900 font-semibold"
                   >
                     <option value="ruc">RUC (Factura)</option>
                     <option value="dni">DNI (Boleta)</option>
@@ -754,7 +754,7 @@ export function AuthModal({
                       placeholder={
                         regDocType === "ruc" ? "20XXXXXXXXX (11 dígitos)" : "XXXXXXXX (8 dígitos)"
                       }
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900 font-mono"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900 font-mono"
                     />
                   </div>
                 </div>
@@ -776,7 +776,7 @@ export function AuthModal({
                       value={regCompanyName}
                       onChange={(e) => setRegCompanyName(e.target.value)}
                       placeholder="Ej. Bodega San Carlos E.I.R.L."
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                     />
                   </div>
                 </div>
@@ -794,7 +794,7 @@ export function AuthModal({
                     value={regBusinessType}
                     onChange={(e) => setRegBusinessType(e.target.value)}
                     placeholder="Bodega / Bar"
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                   />
                 </div>
               </div>
@@ -817,7 +817,7 @@ export function AuthModal({
                       value={regAddress}
                       onChange={(e) => setRegAddress(e.target.value)}
                       placeholder="Av. Giráldez 480"
-                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                     />
                   </div>
                 </div>
@@ -836,7 +836,7 @@ export function AuthModal({
                     value={regDistrict}
                     onChange={(e) => setRegDistrict(e.target.value)}
                     placeholder="Ej. Zona Centro"
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900"
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                   />
                 </div>
               </div>
@@ -854,7 +854,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-sm shadow-sm transition-all flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-black text-sm shadow-sm transition-all flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
@@ -901,7 +901,7 @@ export function AuthModal({
                     setErrorMessage(null);
                   }}
                   placeholder="000000"
-                  className="w-full py-3.5 px-4 text-center text-2xl font-black font-mono tracking-[0.45em] bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500 text-slate-900"
+                  className="w-full py-3.5 px-4 text-center text-2xl font-black font-mono tracking-[0.45em] bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900 text-slate-900"
                 />
               </div>
 
@@ -928,7 +928,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={isLoading || otpCode.length !== 6}
-                className="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-sm shadow-sm transition-all flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-black text-sm shadow-sm transition-all flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
@@ -955,7 +955,7 @@ export function AuthModal({
                   type="button"
                   onClick={handleResendOtp}
                   disabled={isBusy || resendCooldown > 0}
-                  className="text-amber-700 hover:text-amber-800 font-bold flex items-center gap-1 disabled:opacity-50"
+                  className="text-zinc-900 hover:text-zinc-700 font-bold flex items-center gap-1 disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`w-3.5 h-3.5 ${isResending ? "animate-spin" : ""}`}
@@ -1016,7 +1016,7 @@ export function AuthModal({
               <button
                 type="button"
                 onClick={handleFinishVerification}
-                className="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-sm shadow-sm transition-all"
+                className="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-black text-sm shadow-sm transition-all"
               >
                 {verifiedCanOrder ? "Ir al Catálogo" : "Entendido, volver al catálogo"}
               </button>

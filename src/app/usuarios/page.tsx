@@ -235,7 +235,7 @@ export default function UsuariosPage() {
               onClick={handleOpenCreate}
               className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors"
             >
-              <UserPlus className="w-4 h-4 text-amber-400" />
+              <UserPlus className="w-4 h-4 text-emerald-400" />
               <span>Nuevo Usuario</span>
             </button>
           </div>
@@ -314,7 +314,7 @@ export default function UsuariosPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por nombre, correo o teléfono..."
-              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+              className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 focus:border-zinc-900"
             />
           </div>
 
@@ -323,7 +323,7 @@ export default function UsuariosPage() {
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as RoleFilter)}
               aria-label="Filtrar por rol"
-              className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/20"
             >
               <option value="all">Todos los Roles</option>
               <option value="admin">Administrador</option>
@@ -336,7 +336,7 @@ export default function UsuariosPage() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               aria-label="Filtrar por estado"
-              className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              className="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/20"
             >
               <option value="all">Todos los Estados</option>
               <option value="active">Solo Activos</option>

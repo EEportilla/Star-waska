@@ -58,7 +58,7 @@ export function ReportsHeader({
             onClick={onPrintShiftReport}
             className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
           >
-            <Printer className="w-4 h-4 text-amber-400" />
+            <Printer className="w-4 h-4 text-emerald-400" />
             <span>Imprimir Arqueo de Turno</span>
           </button>
         </div>

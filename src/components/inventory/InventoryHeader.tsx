@@ -41,7 +41,7 @@ export function InventoryHeader({
             <h1 className="text-xl font-black text-slate-900 tracking-tight">
               Control de Inventario & Kardex
             </h1>
-            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+            <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 border border-zinc-200">
               Almacén
             </span>
           </div>
@@ -73,7 +73,7 @@ export function InventoryHeader({
           <button
             type="button"
             onClick={onOpenNewProductModal}
-            className="w-full sm:w-auto justify-center px-3.5 py-2.5 sm:py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
+            className="w-full sm:w-auto justify-center px-3.5 py-2.5 sm:py-2 rounded-lg bg-primary hover:bg-primary-hover text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
           >
             <Plus className="w-4 h-4 font-extrabold flex-shrink-0" />
             <span>Nuevo Producto</span>
@@ -93,7 +93,7 @@ export function InventoryHeader({
               {totalProductsCount} <span className="text-xs font-medium text-slate-400">SKUs</span>
             </p>
           </div>
-          <div className="p-2.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 flex-shrink-0">
+          <div className="p-2.5 rounded-lg bg-zinc-100 text-zinc-700 border border-zinc-200 flex-shrink-0">
             <Boxes className="w-5 h-5" />
           </div>
         </div>

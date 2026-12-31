@@ -79,7 +79,7 @@ export function AdminLayoutShell({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
+    <div className="min-h-screen bg-zinc-50 flex flex-col antialiased">
       {/* Persistent Sidebar */}
       <AppSidebar
         isCollapsed={isCollapsed}
@@ -113,7 +113,7 @@ export function AdminLayoutShell({
             <div className="flex items-center gap-2 text-sm min-w-0 flex-1">
               <Link
                 href={homeHref}
-                className="hidden sm:inline-flex text-slate-500 hover:text-amber-600 font-semibold transition-colors items-center gap-1 flex-shrink-0"
+                className="hidden sm:inline-flex text-slate-500 hover:text-zinc-900 font-semibold transition-colors items-center gap-1 flex-shrink-0"
                 title={homeTitle}
               >
                 <span>StarWaska</span>

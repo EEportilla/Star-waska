@@ -49,10 +49,14 @@ export function getDistrictDeliveryFee(districtName: string): number {
 }
 
 /**
- * Calcula unidades físicas requeridas por un ítem del carrito (siempre 12 u/caja igual que PostgreSQL)
+ * Calcula unidades físicas requeridas por un ítem del carrito usando units_per_case real del producto
  */
 export function getCartItemPhysicalUnits(item: CartItem): number {
-  return item.unit_type === 'case' ? item.quantity * UNITS_PER_CASE : item.quantity;
+  const perCase =
+    item.product.units_per_case && item.product.units_per_case >= 1
+      ? item.product.units_per_case
+      : UNITS_PER_CASE;
+  return item.unit_type === 'case' ? item.quantity * perCase : item.quantity;
 }
 
 /**
@@ -74,11 +78,33 @@ export function calculateCartItemLineTotal(item: CartItem): {
   hasVolumeDiscount: boolean;
 } {
   const baseUnitPrice = Number(item.product.price);
-  const { case_price, tier_price_3_plus } = computeProductPricing(baseUnitPrice);
 
   if (item.unit_type === 'case') {
-    const hasVolumeDiscount = item.quantity >= 3;
-    const effectiveLinePrice = hasVolumeDiscount ? tier_price_3_plus : case_price;
+    const dbCasePrice =
+      item.product.case_price === undefined
+        ? computeProductPricing(baseUnitPrice).case_price
+        : item.product.case_price !== null && Number(item.product.case_price) > 0
+          ? roundMoney(Number(item.product.case_price))
+          : 0;
+
+    if (dbCasePrice <= 0) {
+      return {
+        effectiveLinePrice: 0,
+        lineSubtotal: 0,
+        physicalUnits: getCartItemPhysicalUnits(item),
+        hasVolumeDiscount: false,
+      };
+    }
+
+    const dbTier3Price =
+      item.product.tier_price_3_plus !== null &&
+      item.product.tier_price_3_plus !== undefined &&
+      Number(item.product.tier_price_3_plus) > 0
+        ? roundMoney(Number(item.product.tier_price_3_plus))
+        : dbCasePrice;
+
+    const hasVolumeDiscount = item.quantity >= 3 && dbTier3Price < dbCasePrice;
+    const effectiveLinePrice = hasVolumeDiscount ? dbTier3Price : dbCasePrice;
     return {
       effectiveLinePrice,
       lineSubtotal: roundMoney(effectiveLinePrice * item.quantity),
@@ -153,12 +179,34 @@ export function calculateCartTotals(
 }
 
 export function attachProductPricing(product: Product): Product {
-  const pricing = computeProductPricing(Number(product.price));
+  const unitPrice = Number(product.price);
+  const unitsPerCase =
+    product.units_per_case && Number(product.units_per_case) >= 1
+      ? Math.floor(Number(product.units_per_case))
+      : UNITS_PER_CASE;
+  const hasExplicitCasePrice =
+    product.case_price !== undefined;
+  const casePrice =
+    hasExplicitCasePrice
+      ? product.case_price !== null && Number(product.case_price) > 0
+        ? roundMoney(Number(product.case_price))
+        : null
+      : computeProductPricing(unitPrice).case_price;
+  const tier3Price =
+    product.tier_price_3_plus !== undefined
+      ? product.tier_price_3_plus !== null && Number(product.tier_price_3_plus) > 0
+        ? roundMoney(Number(product.tier_price_3_plus))
+        : null
+      : casePrice !== null
+        ? roundMoney(casePrice * TIER_3_PLUS_DISCOUNT_MULTIPLIER)
+        : null;
+
   return {
     ...product,
-    price: Number(product.price),
-    case_price: pricing.case_price,
-    tier_price_3_plus: pricing.tier_price_3_plus,
-    units_per_case: pricing.units_per_case,
+    price: unitPrice,
+    case_price: casePrice,
+    tier_price_3_plus: tier3Price,
+    units_per_case: unitsPerCase,
+    case_barcode: product.case_barcode ?? null,
   };
 }

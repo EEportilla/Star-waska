@@ -112,7 +112,8 @@ export default function InventoryPage() {
       const matchCat = selectedCategory ? p.category_id === selectedCategory : true;
       const matchQuery = searchQuery.trim()
         ? p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (p.barcode && p.barcode.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+          (p.barcode && p.barcode.toLowerCase().includes(searchQuery.trim().toLowerCase())) ||
+          (p.case_barcode && p.case_barcode.toLowerCase().includes(searchQuery.trim().toLowerCase()))
         : true;
       return matchCat && matchQuery;
     });
@@ -299,7 +300,9 @@ export default function InventoryPage() {
           setSelectedCategory(null);
           setSearchQuery(clean);
           const match = products.find(
-            (p) => p.barcode && p.barcode.trim().toLowerCase() === clean.toLowerCase()
+            (p) =>
+              (p.barcode && p.barcode.trim().toLowerCase() === clean.toLowerCase()) ||
+              (p.case_barcode && p.case_barcode.trim().toLowerCase() === clean.toLowerCase())
           );
           if (match) {
             triggerToast(`Producto localizado: ${match.name} (Stock: ${match.current_stock} unid.).`);
